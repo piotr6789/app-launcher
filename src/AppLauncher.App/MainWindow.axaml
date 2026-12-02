@@ -9,9 +9,7 @@
         WindowStartupLocation="CenterScreen"
         Icon="avares://AppLauncher/Assets/app-icon.png"
         Background="{DynamicResource WindowSolidBrush}"
-        TransparencyLevelHint="Mica,AcrylicBlur,None"
-        ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="56">
+        TransparencyLevelHint="Mica,AcrylicBlur,None">
 
   <Panel>
     <!-- Pastel tint over the Mica material (or over the solid fallback colour). -->
@@ -20,7 +18,7 @@
     <Grid RowDefinitions="Auto,*,Auto">
 
       <!-- Header: the toolbar of the window -->
-      <Grid Grid.Row="0" Margin="32,18,168,0" ColumnDefinitions="*,Auto">
+      <Grid Grid.Row="0" Margin="32,18,32,0" ColumnDefinitions="*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="14">
           <Border Width="44" Height="44" CornerRadius="13" ClipToBounds="True" BoxShadow="0 6 16 0 #44987EFF">
             <Image Source="avares://AppLauncher/Assets/app-icon.png" />
