@@ -10,6 +10,8 @@
       "composeFile": "deploy/docker-compose.yml",
       "composeProject": "myinvoices",
       "url": "http://localhost:8000",
+      // The hub scrapes /metrics of the app container over the shared `monitoring` network.
+      "metrics": { "address": "myinvoices-app:8000", "job": "myinvoices", "app": "myinvoices" },
       "homeVariable": "INVOICES_HOME",
       "homePath": "{root}/my-invoices-prod",
       "services": [{ "name": "app" }]
@@ -21,6 +23,8 @@
       "repoPath": "{root}/my-offers-agent-ai",
       "composeFile": "docker-compose.yml",
       "composeProject": "offers-agent",
+      // The exporter sidecar (service `metrics`) runs only while Monitoring is on.
+      "metrics": { "address": "offers-agent-metrics:9101", "job": "offers-agent", "app": "offers-agent" },
       "homeVariable": "AGENT_HOME",
       "homePath": "{root}/my-offers-agent-prod",
       "services": [
@@ -41,6 +45,8 @@
     "homeVariable": "MONITORING_HOME",
     "homePath": "{root}/my-monitoring-prod",
     "passEnvFile": true,
+    // Folder mounted into Prometheus; the launcher writes one scrape-target file per monitored app.
+    "targetsPath": "{root}/my-monitoring-prod/targets",
     "services": [
       { "name": "prometheus" },
       { "name": "loki" },

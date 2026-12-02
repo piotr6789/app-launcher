@@ -1,6 +1,7 @@
 using AppLauncher.Core.Catalog;
 using AppLauncher.Core.Compose;
 using AppLauncher.Core.Docker;
+using AppLauncher.Core.Monitoring;
 using AppLauncher.Core.Reconciler;
 
 namespace AppLauncher.Core.Tests.Support;
@@ -10,7 +11,7 @@ namespace AppLauncher.Core.Tests.Support;
 /// tested end to end without touching the real machine. Compose start/stop and Docker start/stop
 /// change the containers the way the real thing does.
 /// </summary>
-internal sealed class FakeWorld : IDockerEngine, IComposeRunner, IDockerDesktop
+internal sealed class FakeWorld : IDockerEngine, IComposeRunner, IDockerDesktop, IMonitoringTargets
 {
     private readonly Dictionary<(string Project, string Service), ContainerStatus> _containers = [];
     private readonly HashSet<(string Project, string Service)> _restartOnDockerStart = [];
@@ -30,6 +31,9 @@ internal sealed class FakeWorld : IDockerEngine, IComposeRunner, IDockerDesktop
     public AppCatalog Catalog { get; }
 
     public bool DockerAvailable { get; set; }
+
+    /// <summary>App ids whose scrape target is registered (the hub's targets folder).</summary>
+    public HashSet<string> Targets { get; } = [];
 
     /// <summary>Every operation in order, e.g. "start-docker", "stop:offers:agent,bot".</summary>
     public List<string> Log { get; } = [];
@@ -51,11 +55,13 @@ internal sealed class FakeWorld : IDockerEngine, IComposeRunner, IDockerDesktop
             new AppDefinition
             {
                 Id = "invoices", DisplayName = "Invoices", RepoPath = "r", ComposeProject = "inv",
+                Metrics = new MetricsTarget("inv-app:8000", "inv", "inv"),
                 Services = [new ServiceDefinition("app")],
             },
             new AppDefinition
             {
                 Id = "offers", DisplayName = "Offers", RepoPath = "r", ComposeProject = "off",
+                Metrics = new MetricsTarget("off-metrics:9101", "off", "off"),
                 Services = [new ServiceDefinition("agent"), new ServiceDefinition("bot"), new ServiceDefinition("metrics", ServiceRole.Monitoring)],
             },
         ],
@@ -130,6 +136,24 @@ internal sealed class FakeWorld : IDockerEngine, IComposeRunner, IDockerDesktop
     {
         await Task.CompletedTask;
         yield break;
+    }
+
+    // ---- IMonitoringTargets
+    public Task<IReadOnlySet<string>> ListAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlySet<string>>(Targets.ToHashSet());
+
+    public Task RegisterAsync(AppDefinition app, CancellationToken cancellationToken = default)
+    {
+        Record($"register:{app.Id}");
+        Targets.Add(app.Id);
+        return Task.CompletedTask;
+    }
+
+    public Task UnregisterAsync(string appId, CancellationToken cancellationToken = default)
+    {
+        Record($"unregister:{appId}");
+        Targets.Remove(appId);
+        return Task.CompletedTask;
     }
 
     // ---- IComposeRunner

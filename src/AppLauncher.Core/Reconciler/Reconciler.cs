@@ -1,6 +1,7 @@
 using AppLauncher.Core.Catalog;
 using AppLauncher.Core.Compose;
 using AppLauncher.Core.Docker;
+using AppLauncher.Core.Monitoring;
 
 namespace AppLauncher.Core.Reconciler;
 
@@ -9,7 +10,12 @@ namespace AppLauncher.Core.Reconciler;
 /// plan is empty (or <see cref="MaxPasses"/> is reached). Repeating matters because starting Docker
 /// can bring containers back through their restart policy, and because a failed step is retried.
 /// </summary>
-public sealed class Reconciler(AppCatalog catalog, IDockerEngine engine, IComposeRunner compose, IDockerDesktop desktop)
+public sealed class Reconciler(
+    AppCatalog catalog,
+    IDockerEngine engine,
+    IComposeRunner compose,
+    IDockerDesktop desktop,
+    IMonitoringTargets? targets = null)
 {
     public const int MaxPasses = 3;
 
@@ -46,12 +52,13 @@ public sealed class Reconciler(AppCatalog catalog, IDockerEngine engine, ICompos
 
     private async Task<ObservedState> ObserveAsync(CancellationToken cancellationToken)
     {
+        var registered = targets is null ? null : await targets.ListAsync(cancellationToken).ConfigureAwait(false);
         if (!await engine.IsAvailableAsync(cancellationToken).ConfigureAwait(false))
         {
-            return ObservedState.DockerDown;
+            return ObservedState.DockerDown with { RegisteredTargets = registered };
         }
 
-        return new ObservedState(true, await engine.ListContainersAsync(null, cancellationToken).ConfigureAwait(false));
+        return new ObservedState(true, await engine.ListContainersAsync(null, cancellationToken).ConfigureAwait(false), registered);
     }
 
     private async Task<IReadOnlyList<StepFailure>> ExecuteAsync(
@@ -68,7 +75,7 @@ public sealed class Reconciler(AppCatalog catalog, IDockerEngine engine, ICompos
             var step = plan.Steps[i];
 
             // Never switch Docker off while an earlier step failed to stop its containers.
-            if (step is StopDockerStep && failures.Count > 0)
+            if (step is StopDockerStep && failures.Any(f => f.Step is not SyncTargetsStep))
             {
                 continue;
             }
@@ -93,12 +100,27 @@ public sealed class Reconciler(AppCatalog catalog, IDockerEngine engine, ICompos
         return failures;
     }
 
+    private async Task SyncTargetsAsync(SyncTargetsStep step, CancellationToken cancellationToken)
+    {
+        var store = targets ?? throw new InvalidOperationException("Monitoring targets are not configured");
+        foreach (var id in step.Unregister)
+        {
+            await store.UnregisterAsync(id, cancellationToken).ConfigureAwait(false);
+        }
+
+        foreach (var app in step.Register)
+        {
+            await store.RegisterAsync(app, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     private Task RunStepAsync(PlanStep step, CancellationToken cancellationToken) => step switch
     {
         StartDockerStep => desktop.StartAsync(cancellationToken),
         StopDockerStep => desktop.StopAsync(cancellationToken),
         StartServicesStep s => compose.StartAsync(s.App, [.. s.Services], cancellationToken),
         StopServicesStep s => compose.StopAsync(s.App, [.. s.Services], cancellationToken),
+        SyncTargetsStep s => SyncTargetsAsync(s, cancellationToken),
         _ => throw new InvalidOperationException($"Unknown plan step {step.GetType().Name}"),
     };
 }

@@ -10,7 +10,7 @@ namespace AppLauncher.Core.Reconciler;
 /// Hub needed    = any(Monitoring)
 /// App services  = running iff Running; monitoring sidecars = running iff Monitoring
 /// </code>
-/// Step order: [start Docker], stop what must not run, start the hub, start apps, [stop Docker].
+/// Step order: sync scrape targets, [start Docker], stop what must not run, start the hub, start apps, [stop Docker].
 /// </summary>
 public static class ReconcilePlanner
 {
@@ -19,12 +19,20 @@ public static class ReconcilePlanner
         var needsDocker = desired.NeedsDocker(catalog);
         var needsHub = desired.NeedsHub(catalog);
 
+        var targets = PlanTargets(catalog, desired, observed);
+
         if (!observed.DockerAvailable && !needsDocker)
         {
-            return ReconcilePlan.Empty; // nothing can be running without Docker, nothing is wanted
+            // nothing can be running without Docker, nothing is wanted; stale targets may still need removing
+            return targets is null ? ReconcilePlan.Empty : new ReconcilePlan([targets], []);
         }
 
         var steps = new List<PlanStep>();
+        if (targets is not null)
+        {
+            steps.Add(targets); // files first: Prometheus then starts with the right targets
+        }
+
         var notes = new List<string>();
         var stops = new List<PlanStep>();
         var starts = new List<PlanStep>();
@@ -78,6 +86,20 @@ public static class ReconcilePlanner
         }
 
         return new ReconcilePlan(steps, notes);
+    }
+
+    /// <summary>A target is registered exactly while its app's Monitoring switch is on.</summary>
+    private static SyncTargetsStep? PlanTargets(AppCatalog catalog, DesiredState desired, ObservedState observed)
+    {
+        if (observed.RegisteredTargets is null)
+        {
+            return null; // targets are not managed in this setup
+        }
+
+        var wanted = catalog.Apps.Where(a => a.Metrics is not null && desired.For(a.Id).Monitoring).ToList();
+        var register = wanted.Where(a => !observed.RegisteredTargets.Contains(a.Id)).ToList();
+        var unregister = observed.RegisteredTargets.Where(id => wanted.All(a => a.Id != id)).Order(StringComparer.Ordinal).ToList();
+        return register.Count == 0 && unregister.Count == 0 ? null : new SyncTargetsStep(register, unregister);
     }
 
     private static void Diff(

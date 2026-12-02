@@ -9,7 +9,7 @@ Status legend: Done / In progress / Planned.
 | 2. Reconciler | Desired-state model, planning, execution with progress, failure policy, exhaustive tests | Done |
 | 3. Docker Desktop lifecycle | Start hidden, readiness detection, stop when idle (tray behaviour moved to stage 4) | Done (validated live) |
 | 4. UI and design | Presentation layer, pastel macOS-style Avalonia app: theme, spring-animated switches, skeleton loaders, multi-step progress, tray, headless UI tests | Done |
-| 5. Per-app monitoring | Launcher-managed Prometheus targets in `my-monitoring`, metrics sidecars, hub on demand | Planned |
+| 5. Per-app monitoring | Launcher-managed Prometheus targets in `my-monitoring`, metrics sidecars, hub on demand (ADR-0006) | Done (validated live) |
 | 6. CI/CD | Self-hosted runner: test, publish, swap installed build, restart in user session, prune old builds | Planned |
 | 7. Portfolio polish | Screenshots, GIFs, diagrams, final README | Planned |
 | 8. Hardening | Autostart, diagnostics, self-update, memory measurements | Planned |
