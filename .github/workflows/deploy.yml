@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   deploy:
-    if: github.repository == 'piotr6789/app-launcher'
+    if: github.repository == 'piotr6789/app-launcher' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, windows, app-launcher]
     timeout-minutes: 20
     defaults:
