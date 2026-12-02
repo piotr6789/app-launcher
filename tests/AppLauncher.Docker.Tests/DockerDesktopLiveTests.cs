@@ -25,5 +25,8 @@ public class DockerDesktopLiveTests
 
         await controller.StartAsync(ct);
         Assert.True(await engine.IsAvailableAsync(ct));
+
+        // the dashboard must not be sitting on screen after a launcher-initiated start
+        Assert.Equal(0, Win32DockerWindows.CountVisible());
     }
 }

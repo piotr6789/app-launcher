@@ -13,6 +13,7 @@ public sealed partial class Win32DockerWindows : IDockerWindows
 {
     private const string ProcessName = "Docker Desktop";
     private const string WindowTitle = "Docker Desktop";
+    private const string WindowTitleSuffix = " - Docker Desktop";
     private const int SwHide = 0;
     private const int SwMinimize = 6;
 
@@ -43,7 +44,7 @@ public sealed partial class Win32DockerWindows : IDockerWindows
                 }
 
                 GetWindowThreadProcessId(hWnd, out var pid);
-                if (pids.Contains(pid) && TitleOf(hWnd) == WindowTitle)
+                if (pids.Contains(pid) && IsDashboardTitle(TitleOf(hWnd)))
                 {
                     ShowWindow(hWnd, command);
                     changed++;
@@ -54,6 +55,33 @@ public sealed partial class Win32DockerWindows : IDockerWindows
             0);
 
         return changed;
+    }
+
+    /// <summary>
+    /// The dashboard title is "Docker Desktop" or "&lt;page&gt; - Docker Desktop" (e.g. "Containers - Docker Desktop").
+    /// Anything else, such as tray menus or tooltips, is left alone.
+    /// </summary>
+    public static bool IsDashboardTitle(string title) =>
+        title == WindowTitle || title.EndsWith(WindowTitleSuffix, StringComparison.Ordinal);
+
+    /// <summary>How many dashboard windows are visible right now (used by the live test).</summary>
+    public static int CountVisible()
+    {
+        var pids = Process.GetProcessesByName(ProcessName).Select(p => (uint)p.Id).ToHashSet();
+        var count = 0;
+        EnumWindows(
+            (hWnd, _) =>
+            {
+                GetWindowThreadProcessId(hWnd, out var pid);
+                if (IsWindowVisible(hWnd) && pids.Contains(pid) && IsDashboardTitle(TitleOf(hWnd)))
+                {
+                    count++;
+                }
+
+                return true;
+            },
+            0);
+        return count;
     }
 
     private static unsafe string TitleOf(nint hWnd)
