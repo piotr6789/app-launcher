@@ -9,6 +9,7 @@
       "repoPath": "{root}/my-invoices",
       "composeFile": "deploy/docker-compose.yml",
       "composeProject": "myinvoices",
+      "url": "http://localhost:8000",
       "homeVariable": "INVOICES_HOME",
       "homePath": "{root}/my-invoices-prod",
       "services": [{ "name": "app" }]
@@ -36,6 +37,7 @@
     "repoPath": "{root}/my-monitoring",
     "composeFile": "docker-compose.yml",
     "composeProject": "monitoring",
+    "url": "http://localhost:3000",
     "homeVariable": "MONITORING_HOME",
     "homePath": "{root}/my-monitoring-prod",
     "passEnvFile": true,

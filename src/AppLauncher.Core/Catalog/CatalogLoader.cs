@@ -60,6 +60,11 @@ public static class CatalogLoader
         return new AppCatalog(apps, hub);
     }
 
+    private static bool IsLocalHttpUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        && uri.Scheme is "http" or "https"
+        && uri.Host is "localhost" or "127.0.0.1";
+
     private static AppDefinition ExpandPaths(AppDefinition app, string root) => app with
     {
         RepoPath = Expand(app.RepoPath, root),
@@ -116,6 +121,11 @@ public static class CatalogLoader
             if (app.HomeVariable is null != app.HomePath is null)
             {
                 yield return $"{name}: homeVariable and homePath must be set together";
+            }
+
+            if (app.Url is not null && !IsLocalHttpUrl(app.Url))
+            {
+                yield return $"{name}: url must be an http(s) address on localhost or 127.0.0.1";
             }
 
             if (app.PassEnvFile && app.HomePath is null)

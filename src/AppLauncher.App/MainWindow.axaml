@@ -1,0 +1,188 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AppLauncher.Presentation"
+        xmlns:local="using:AppLauncher.App"
+        x:Class="AppLauncher.App.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="App Launcher"
+        Width="960" Height="720" MinWidth="780" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://AppLauncher/Assets/app-icon.png"
+        Background="{DynamicResource WindowSolidBrush}"
+        TransparencyLevelHint="Mica,AcrylicBlur,None"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="56">
+
+  <Panel>
+    <!-- Pastel tint over the Mica material (or over the solid fallback colour). -->
+    <Border Background="{DynamicResource WindowTintBrush}" />
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+      <!-- Header: the toolbar of the window -->
+      <Grid Grid.Row="0" Margin="32,18,168,0" ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <Border Width="44" Height="44" CornerRadius="13" ClipToBounds="True" BoxShadow="0 6 16 0 #44987EFF">
+            <Image Source="avares://AppLauncher/Assets/app-icon.png" />
+          </Border>
+          <StackPanel VerticalAlignment="Center" Spacing="1">
+            <TextBlock Classes="heading" Text="App Launcher" />
+            <TransitioningContentControl Content="{Binding Summary}">
+              <TransitioningContentControl.PageTransition>
+                <CrossFade Duration="0:0:0.25" />
+              </TransitioningContentControl.PageTransition>
+              <TransitioningContentControl.ContentTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="muted" Text="{Binding}" />
+                </DataTemplate>
+              </TransitioningContentControl.ContentTemplate>
+            </TransitioningContentControl>
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Border Classes="pill">
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <Ellipse Classes="dot" Classes.on="{Binding IsDockerOn}" Classes.busy="{Binding IsDockerTransition}" />
+              <Arc Classes="spinner" IsVisible="{Binding IsDockerTransition}" />
+              <TextBlock Classes="muted" FontWeight="SemiBold" Text="{Binding DockerText}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+          <Button Classes="chip" Content="All off" Command="{Binding AllOffCommand}" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Content -->
+      <ScrollViewer Grid.Row="1" Margin="0,18,0,0" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,6,32,32" Spacing="14">
+
+          <!-- Skeleton cards until the first observation arrives -->
+          <ItemsControl IsVisible="{Binding IsLoading}" ItemsSource="{x:Static local:Placeholders.Items}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:Int32">
+                <Border Classes="card" Margin="0,0,0,14" Padding="22,20">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border Classes="skeleton" Width="56" Height="56" CornerRadius="17" />
+                    <StackPanel Grid.Column="1" Margin="18,0" VerticalAlignment="Center" Spacing="9">
+                      <Border Classes="skeleton" Width="180" Height="16" />
+                      <Border Classes="skeleton" Width="280" Height="12" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="22">
+                      <Border Classes="skeleton" Width="50" Height="30" CornerRadius="15" />
+                      <Border Classes="skeleton" Width="50" Height="30" CornerRadius="15" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- App cards -->
+          <ItemsControl ItemsSource="{Binding Cards}" IsVisible="{Binding !IsLoading}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AppCardViewModel">
+                <Border Classes="card" Margin="0,0,0,14" Padding="22,20">
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                    <Border Width="56" Height="56" CornerRadius="17"
+                            Background="{Binding AccentIndex, Converter={x:Static local:Accents.Gradient}}"
+                            BoxShadow="{Binding AccentIndex, Converter={x:Static local:Accents.Glow}}">
+                      <TextBlock Text="{Binding Initial}" Foreground="White" FontSize="25" FontWeight="Bold"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="18,0" VerticalAlignment="Center" Spacing="3">
+                      <TextBlock Classes="title" Text="{Binding Name}" />
+                      <TextBlock Classes="muted" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,5,0,0" Height="18">
+                        <Ellipse Classes="dot" Classes.healthy="{Binding IsHealthy}"
+                                 Classes.attention="{Binding NeedsAttention}" Classes.starting="{Binding IsStarting}" />
+                        <Arc Classes="spinner" IsVisible="{Binding IsWorking}" />
+                        <TransitioningContentControl Content="{Binding StatusText}">
+                          <TransitioningContentControl.PageTransition>
+                            <CrossFade Duration="0:0:0.22" />
+                          </TransitioningContentControl.PageTransition>
+                          <TransitioningContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="x:String">
+                              <TextBlock Classes="muted" FontWeight="Medium" Text="{Binding}" />
+                            </DataTemplate>
+                          </TransitioningContentControl.ContentTemplate>
+                        </TransitioningContentControl>
+                        <TextBlock Classes="problem" Text="{Binding Problems}" VerticalAlignment="Center"
+                                   IsVisible="{Binding Problems, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </StackPanel>
+
+                    <Button Grid.Column="2" Classes="chip" Content="Open" Command="{Binding OpenCommand}"
+                            IsVisible="{Binding CanOpen}" VerticalAlignment="Center" Margin="0,0,22,0" />
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
+                      <StackPanel Spacing="7">
+                        <ToggleButton Theme="{StaticResource PastelSwitch}" IsChecked="{Binding IsRunning}" IsEnabled="{Binding CanToggle}" />
+                        <TextBlock Classes="caption" Text="Running" />
+                      </StackPanel>
+                      <StackPanel Spacing="7">
+                        <ToggleButton Theme="{StaticResource PastelSwitch}" Classes="monitoring" IsChecked="{Binding IsMonitoring}" IsEnabled="{Binding CanToggle}" />
+                        <TextBlock Classes="caption" Text="Monitoring" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- Monitoring hub: follows the apps' Monitoring switches -->
+          <Border Classes="card" Padding="22,16" IsVisible="{Binding !IsLoading}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Width="44" Height="44" CornerRadius="14"
+                      Background="{Binding Hub.AccentIndex, Converter={x:Static local:Accents.Gradient}}">
+                <TextBlock Text="M" Foreground="White" FontSize="20" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Classes="title" FontSize="15" Text="Monitoring hub" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Ellipse Classes="dot" Classes.healthy="{Binding Hub.IsHealthy}"
+                           Classes.attention="{Binding Hub.NeedsAttention}" Classes.starting="{Binding Hub.IsStarting}" />
+                  <Arc Classes="spinner" IsVisible="{Binding Hub.IsWorking}" />
+                  <TextBlock Classes="muted" Text="{Binding Hub.StatusText}" />
+                  <TextBlock Classes="muted" Text="starts with the first Monitoring switch, stops with the last" />
+                </StackPanel>
+              </StackPanel>
+              <Button Grid.Column="2" Classes="chip" Content="Open Grafana" Command="{Binding Hub.OpenCommand}"
+                      IsVisible="{Binding Hub.CanOpen}" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Footer: live progress of the current run -->
+      <Border Grid.Row="2" Classes="footer" Classes.show="{Binding IsBusy}" Margin="32,0,32,24" Padding="20,14" CornerRadius="18"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
+              BoxShadow="0 10 30 0 #1E8A7CC9">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Arc Classes="spinner" />
+            <TextBlock Classes="muted" FontWeight="Medium" Text="{Binding ProgressText}" />
+          </StackPanel>
+          <ProgressBar Classes="pastel" Minimum="0" Maximum="1" Value="{Binding ProgressValue}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Notices float above the footer -->
+      <ItemsControl Grid.Row="1" ItemsSource="{Binding Notices}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:NoticeViewModel">
+            <Border Classes="notice" Classes.error="{Binding IsError}" Margin="0,6,0,0" MaxWidth="640">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" />
+                <Button Grid.Column="1" Classes="chip" Content="&#215;" Padding="10,2" Margin="12,0,0,0"
+                        Command="{Binding DismissCommand}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Grid>
+  </Panel>
+</Window>

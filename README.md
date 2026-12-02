@@ -25,11 +25,23 @@ a monitoring stack running that nobody looks at costs RAM and attention. Three i
    executes a plan, so a deploy that brings an app up while it is switched off is corrected.
 3. **Nothing idle.** No app and no monitoring on means Docker is off as well.
 
+![Overview](docs/images/overview.png)
+
+<details><summary>Dark theme, loading and in-progress states</summary>
+
+![Dark](docs/images/overview-dark.png)
+![Loading](docs/images/loading.png)
+![Starting](docs/images/starting.png)
+
+</details>
+
+The images are rendered by the headless UI tests (set APPLAUNCHER_SCREENSHOTS=<folder> to refresh them).
+
 See the [roadmap](docs/ROADMAP.md) for the behaviour rules and the delivery plan.
 
 ## Status
 
-In development. Stages 0 (foundation), 1 (catalog, Docker Engine client, compose runner) and 2 (declarative reconciler) and 3 (Docker Desktop start/stop, validated live) are done; the UI is next. See the [roadmap](docs/ROADMAP.md).
+In development. Stages 0 (foundation), 1 (catalog, Docker Engine client, compose runner) and 2 (declarative reconciler) and 3 (Docker Desktop start/stop, validated live) are done, and the desktop UI (stage 4) is built; per-app monitoring is next. See the [roadmap](docs/ROADMAP.md).
 
 ## Development
 
