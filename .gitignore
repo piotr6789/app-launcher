@@ -1,0 +1,28 @@
+# .NET
+bin/
+obj/
+publish/
+artifacts/
+*.user
+*.suo
+.vs/
+TestResults/
+*.log
+coverage*/
+*.trx
+
+# IDEs
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local runtime state and secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pfx
+appsettings.Local.json
+
+# OS
+Thumbs.db
+.DS_Store
