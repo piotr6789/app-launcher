@@ -1,0 +1,49 @@
+{
+  // {root} is replaced with the projects folder (default C:\projekty).
+  // Apps are deployed by their own pipelines; the launcher only starts and stops their containers.
+  "apps": [
+    {
+      "id": "my-invoices",
+      "displayName": "MyInvoices",
+      "description": "Invoicing and tax overview built around KSeF",
+      "repoPath": "{root}/my-invoices",
+      "composeFile": "deploy/docker-compose.yml",
+      "composeProject": "myinvoices",
+      "homeVariable": "INVOICES_HOME",
+      "homePath": "{root}/my-invoices-prod",
+      "services": [{ "name": "app" }]
+    },
+    {
+      "id": "my-offers-agent",
+      "displayName": "Offers Agent",
+      "description": "AI agent that finds part-time B2B offers and delivers them to Telegram",
+      "repoPath": "{root}/my-offers-agent-ai",
+      "composeFile": "docker-compose.yml",
+      "composeProject": "offers-agent",
+      "homeVariable": "AGENT_HOME",
+      "homePath": "{root}/my-offers-agent-prod",
+      "services": [
+        { "name": "agent" },
+        { "name": "bot" },
+        { "name": "metrics", "role": "monitoring" }
+      ]
+    }
+  ],
+  "hub": {
+    "id": "monitoring-hub",
+    "displayName": "Monitoring hub",
+    "description": "Prometheus, Loki, Alloy and Grafana shared by all apps",
+    "repoPath": "{root}/my-monitoring",
+    "composeFile": "docker-compose.yml",
+    "composeProject": "monitoring",
+    "homeVariable": "MONITORING_HOME",
+    "homePath": "{root}/my-monitoring-prod",
+    "passEnvFile": true,
+    "services": [
+      { "name": "prometheus" },
+      { "name": "loki" },
+      { "name": "alloy" },
+      { "name": "grafana" }
+    ]
+  }
+}
