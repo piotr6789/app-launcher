@@ -20,4 +20,4 @@ and their monitoring, and starts or stops Docker itself on demand.
 ## Layout
 - `src/AppLauncher.Core`: domain, catalog, reconciler (no UI, no Docker dependency)
 - `tests/`: xUnit tests
-- `docs/`: roadmap and ADRs
+- `docs/`: roadmap, ADRs and `BACKLOG.md` (open work with the reasoning; read it before starting new work)
