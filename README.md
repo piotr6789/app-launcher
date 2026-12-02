@@ -1,0 +1,45 @@
+# AppLauncher
+
+**A desktop control center that replaces manual Docker use: one switch per app, and Docker itself starts and stops on demand.**
+
+Every self-hosted app I run lives in Docker. AppLauncher turns that into a calm, Mac-like window:
+flip an app on and the right containers (and Docker, if it is not running) come up; flip monitoring
+on and only the observability pieces that app needs start with it; switch everything off and Docker
+shuts down too.
+
+[![CI](https://github.com/piotr6789/app-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/piotr6789/app-launcher/actions/workflows/ci.yml)
+![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![Avalonia](https://img.shields.io/badge/UI-Avalonia-8B44AC)
+![Docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
+![Status](https://img.shields.io/badge/status-in%20development-orange)
+
+---
+
+## Why this project exists
+
+Starting Docker Desktop by hand, remembering which compose project belongs to which app and keeping
+a monitoring stack running that nobody looks at costs RAM and attention. Three ideas drive the design:
+
+1. **Switches, not commands.** Each app has *Running* and *Monitoring* switches. Everything below is derived.
+2. **Declarative control.** The user sets the desired state; a reconciler compares it with Docker and
+   executes a plan, so a deploy that brings an app up while it is switched off is corrected.
+3. **Nothing idle.** No app and no monitoring on means Docker is off as well.
+
+See the [roadmap](docs/ROADMAP.md) for the behaviour rules and the delivery plan.
+
+## Status
+
+In development. Stage 0 (repository foundation) is under way; see the [roadmap](docs/ROADMAP.md).
+
+## Development
+
+```powershell
+dotnet build -c Release
+dotnet test -c Release
+```
+
+Requires the .NET 10 SDK (pinned in `global.json`). Architecture decisions live in [`docs/adr`](docs/adr).
+
+## License
+
+[MIT](LICENSE)

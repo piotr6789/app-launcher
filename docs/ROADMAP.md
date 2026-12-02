@@ -1,0 +1,41 @@
+# Roadmap
+
+Status legend: Done / In progress / Planned.
+
+| Stage | Scope | State |
+|---|---|---|
+| 0. Repository foundation | Git, solution skeleton, analyzers, CI, templates, docs | In progress |
+| 1. Core and Docker integration | App catalog, Docker Engine client, `docker compose` runner, state and event stream | Planned |
+| 2. Reconciler | Desired-state model, planning, execution with progress, rollback, exhaustive tests | Planned |
+| 3. Docker Desktop lifecycle | Start minimized, readiness detection, stop when idle, tray behaviour (spike first) | Planned |
+| 4. UI and design | Pastel macOS-style theme, spring-animated switches, skeleton loaders, multi-step progress, tray | Planned |
+| 5. Per-app monitoring | Launcher-managed Prometheus targets in `my-monitoring`, metrics sidecars, hub on demand | Planned |
+| 6. CI/CD | Self-hosted runner: test, publish, swap installed build, restart in user session, prune old builds | Planned |
+| 7. Portfolio polish | Screenshots, GIFs, diagrams, final README | Planned |
+| 8. Hardening | Autostart, diagnostics, self-update, memory measurements | Planned |
+
+## Behaviour rules (the heart of the project)
+
+Per app the user controls two switches: **Running** and **Monitoring**.
+
+```
+Docker required     = any(Running) OR any(Monitoring)
+Monitoring hub      = any(Monitoring)
+Prometheus targets  = apps with Monitoring = ON
+```
+
+- First app switched on starts Docker Desktop (minimized if possible) and waits for the engine.
+- Everything off stops the hub and Docker Desktop.
+- The launcher is declarative: the user sets the desired state, a reconciler compares it with what
+  Docker reports and executes a plan. An app that a deploy brings up while it is switched off is
+  stopped again.
+
+## Known risks
+
+| Risk | Mitigation |
+|---|---|
+| Docker Desktop window cannot be hidden | Spike in stage 3; fallback: minimize to tray |
+| Desired and actual state drift after a runner deploy | Reconcile from Docker events, never from remembered state |
+| Runner service lives in session 0 and cannot show GUI | Scheduled task restarts the app in the user session |
+| An app's deploy runs while Docker is stopped | `ensure docker` step in the apps' deploy workflows |
+| Cold Docker start takes 30-60 s | Multi-step loaders and skeletons, never a frozen window |
