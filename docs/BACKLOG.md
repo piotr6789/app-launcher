@@ -127,8 +127,11 @@ files (`git log --all`, grep). During development nothing like that was knowingl
 identity of this repo is `piotr6789`, and `.env` files are never read, but **no full audit was done**.
 Making the repository public also makes branch protection available (it was unavailable on the
 private free plan: HTTP 403), and the pipeline must keep running only on the owner's own pushes.
-Note the self-hosted runner must never run workflows from pull requests of strangers; `deploy.yml`
-runs on `push` to `main` only, keep it that way (and review "Fork pull request workflows" settings).
+Right after the visibility flip run `scripts/harden-repo.ps1`: approval for every outside contributor's
+workflow, read-only default token, secret scanning with push protection, Dependabot alerts and a
+`protect-main` ruleset. The self-hosted runner must never run pull request code: `WorkflowSafetyTests`
+fails the build if a workflow using it gets a `pull_request`-like trigger, and `deploy.yml` is limited to
+`main`. Keep the runner under a normal (non-admin) Windows account.
 
 ## 3. Memory use of the launcher
 
