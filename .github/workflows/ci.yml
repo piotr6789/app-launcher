@@ -27,5 +27,6 @@ jobs:
         run: dotnet format --verify-no-changes --no-restore
       - name: Build (warnings are errors)
         run: dotnet build --no-restore -c Release
+      # Docker integration tests skip themselves when the engine or the busybox image is missing.
       - name: Test
-        run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
+        run: dotnet test --no-build -c Release
