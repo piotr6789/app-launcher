@@ -69,7 +69,21 @@ public static class CatalogLoader
     {
         RepoPath = Expand(app.RepoPath, root),
         HomePath = app.HomePath is null ? null : Expand(app.HomePath, root),
+        TargetsPath = app.TargetsPath is null ? null : Expand(app.TargetsPath, root),
     };
+
+    private static bool IsLabel(string value) =>
+        value.Length > 0 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
+    private static bool IsAddress(string value)
+    {
+        var parts = value.Split(':');
+        return parts.Length == 2
+            && parts[0].Length > 0
+            && parts[0].All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c is '.' or '-')
+            && int.TryParse(parts[1], out var port)
+            && port is > 0 and < 65536;
+    }
 
     private static string Expand(string value, string root) =>
         value.Replace(RootToken, root.TrimEnd('\\', '/'), StringComparison.Ordinal);
@@ -132,6 +146,30 @@ public static class CatalogLoader
             {
                 yield return $"{name}: passEnvFile requires homePath";
             }
+        }
+
+        foreach (var app in apps.Where(a => a.Metrics is not null))
+        {
+            var m = app.Metrics!;
+            if (!IsAddress(m.Address ?? string.Empty))
+            {
+                yield return $"{app.Id}: metrics.address must look like host:port (lowercase, e.g. myapp:8000)";
+            }
+
+            if (!IsLabel(m.Job ?? string.Empty) || !IsLabel(m.App ?? string.Empty))
+            {
+                yield return $"{app.Id}: metrics.job and metrics.app are required (letters, digits, - and _)";
+            }
+        }
+
+        if (apps.Any(a => a.Metrics is not null) && string.IsNullOrWhiteSpace(hub.TargetsPath))
+        {
+            yield return $"{hub.Id}: targetsPath is required when an app declares metrics";
+        }
+
+        if (apps.Any(a => a.Metrics is null && a.MonitoringServices.Any()))
+        {
+            yield return "an app with monitoring-only services must declare metrics, otherwise nothing scrapes them";
         }
 
         if (hub.MonitoringServices.Any())

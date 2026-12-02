@@ -40,16 +40,20 @@ public sealed class DesiredState
     /// <summary>
     /// The state that matches what is running right now, so the launcher starts without changing
     /// anything: an app is "running" unless it is stopped or not deployed, and "monitored" when its
-    /// monitoring sidecars run.
+    /// monitoring sidecars run, or when the hub runs and the app's scrape target is registered (apps
+    /// that expose metrics themselves have no sidecar). Targets left over while nothing runs are stale.
     /// </summary>
     public static DesiredState FromObserved(AppCatalog catalog, ObservedState observed)
     {
         var map = new Dictionary<string, AppSwitches>();
+        var hubUp = observed.DockerAvailable
+            && observed.Containers.Any(c => c.Project == catalog.Hub.ComposeProject && c.Status == ContainerStatus.Running);
         foreach (var app in catalog.Apps)
         {
             var state = AppStateCalculator.Calculate(app, observed.Containers);
             var running = state.Phase is AppPhase.Running or AppPhase.Starting or AppPhase.Degraded;
-            map[app.Id] = new AppSwitches(running, state.MonitoringRunning);
+            var registered = hubUp && observed.RegisteredTargets?.Contains(app.Id) == true;
+            map[app.Id] = new AppSwitches(running, state.MonitoringRunning || registered);
         }
 
         return new DesiredState(map);

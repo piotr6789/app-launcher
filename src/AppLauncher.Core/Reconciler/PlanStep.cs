@@ -12,6 +12,14 @@ public abstract record PlanStep
     public abstract string Key { get; }
 }
 
+/// <summary>Registers or removes Prometheus scrape targets. Needs no Docker: it only writes files.</summary>
+public sealed record SyncTargetsStep(IReadOnlyList<AppDefinition> Register, IReadOnlyList<string> Unregister) : PlanStep
+{
+    public override string Description => "Updating monitoring targets";
+
+    public override string Key => $"targets:{string.Join(string.Empty, Register.Select(a => "+" + a.Id))}{string.Join(string.Empty, Unregister.Select(id => "-" + id))}";
+}
+
 public sealed record StartDockerStep : PlanStep
 {
     public override string Description => "Starting Docker";

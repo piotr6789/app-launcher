@@ -48,6 +48,15 @@ public sealed record AppDefinition
     /// <summary>Optional local address the UI offers as an "Open" button (e.g. http://localhost:8000).</summary>
     public string? Url { get; init; }
 
+    /// <summary>Prometheus scrape target registered while the Monitoring switch is on (apps only).</summary>
+    public MetricsTarget? Metrics { get; init; }
+
+    /// <summary>
+    /// Hub only: folder the hub's Prometheus reads launcher-managed scrape targets from. It is a
+    /// bind mount of the hub's production folder, so it survives hub redeployments.
+    /// </summary>
+    public string? TargetsPath { get; init; }
+
     public required IReadOnlyList<ServiceDefinition> Services { get; init; }
 
     public IEnumerable<ServiceDefinition> AppServices => Services.Where(s => s.Role == ServiceRole.App);

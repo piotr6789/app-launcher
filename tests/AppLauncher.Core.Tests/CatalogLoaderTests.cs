@@ -9,10 +9,12 @@ public class CatalogLoaderTests
           "apps": [{
             "id": "demo", "displayName": "Demo", "repoPath": "{root}/demo", "composeProject": "demo",
             "homeVariable": "DEMO_HOME", "homePath": "{root}/demo-prod",
+            "metrics": { "address": "demo-exporter:9101", "job": "demo", "app": "demo" },
             "services": [{ "name": "web" }, { "name": "exporter", "role": "monitoring" }]
           }],
           "hub": {
             "id": "hub", "displayName": "Hub", "repoPath": "{root}/hub", "composeProject": "monitoring",
+            "targetsPath": "{root}/hub-prod/targets",
             "services": [{ "name": "grafana" }]
           }
         }
@@ -36,6 +38,51 @@ public class CatalogLoaderTests
         Assert.Equal("web", Assert.Single(app.AppServices).Name);
         Assert.Equal("exporter", Assert.Single(app.MonitoringServices).Name);
         Assert.Equal("docker-compose.yml", app.ComposeFile);
+    }
+
+    [Fact]
+    public void Parse_ReadsMetricsAndExpandsTheTargetsPath()
+    {
+        var catalog = CatalogLoader.Parse(Valid, "R");
+
+        Assert.Equal(new MetricsTarget("demo-exporter:9101", "demo", "demo"), catalog.Apps[0].Metrics);
+        Assert.Equal("R/hub-prod/targets", catalog.Hub.TargetsPath);
+    }
+
+    [Theory]
+    [InlineData("\"address\": \"Demo:9101\", \"job\": \"demo\", \"app\": \"demo\"", "metrics.address")]
+    [InlineData("\"address\": \"demo\", \"job\": \"demo\", \"app\": \"demo\"", "metrics.address")]
+    [InlineData("\"address\": \"demo:99999\", \"job\": \"demo\", \"app\": \"demo\"", "metrics.address")]
+    [InlineData("\"address\": \"demo:9101\", \"job\": \"\", \"app\": \"demo\"", "metrics.job")]
+    [InlineData("\"address\": \"demo:9101\", \"job\": \"a b\", \"app\": \"demo\"", "metrics.job")]
+    [InlineData("\"address\": \"demo:9101\", \"job\": \"demo\"", "metrics.job")]
+    public void Parse_RejectsABadMetricsTarget(string metrics, string expected)
+    {
+        var json = Valid.Replace("\"address\": \"demo-exporter:9101\", \"job\": \"demo\", \"app\": \"demo\"", metrics, StringComparison.Ordinal);
+
+        var ex = Assert.Throws<CatalogException>(() => CatalogLoader.Parse(json, "R"));
+
+        Assert.Contains(ex.Problems, p => p.Contains(expected, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Parse_RequiresATargetsPath_WhenAnAppDeclaresMetrics()
+    {
+        var json = Valid.Replace("\"targetsPath\": \"{root}/hub-prod/targets\",", string.Empty, StringComparison.Ordinal);
+
+        var ex = Assert.Throws<CatalogException>(() => CatalogLoader.Parse(json, "R"));
+
+        Assert.Contains(ex.Problems, p => p.Contains("targetsPath", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Parse_RejectsAMonitoringSidecarWithoutMetrics()
+    {
+        var json = Valid.Replace("\"metrics\": { \"address\": \"demo-exporter:9101\", \"job\": \"demo\", \"app\": \"demo\" },", string.Empty, StringComparison.Ordinal);
+
+        var ex = Assert.Throws<CatalogException>(() => CatalogLoader.Parse(json, "R"));
+
+        Assert.Contains(ex.Problems, p => p.Contains("must declare metrics", StringComparison.Ordinal));
     }
 
     [Fact]
