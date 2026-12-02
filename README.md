@@ -96,7 +96,7 @@ Architecture decisions are recorded in [`docs/adr`](docs/adr); the longer tour i
 | 5. Per-app monitoring | Launcher-managed Prometheus targets, sidecars, hub on demand | Done |
 | 6. CI/CD | Self-hosted runner installs every merge to `main` | Done |
 | 7. Portfolio polish | README, diagrams, screenshots, animation | Done |
-| 8. Hardening | Autostart, diagnostics, self-update | Next |
+| 8. Hardening | Desktop shortcut and icon, diagnostics log, second start shows the window (no autostart by choice) | Done |
 
 Full roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -112,6 +112,10 @@ Requires the .NET 10 SDK (pinned in `global.json`) and Docker Desktop. The apps 
 that belong to the app and to its monitoring, the production folder that is handed to compose through an
 environment variable, and the metrics address. A different catalog or projects folder goes into
 `%LOCALAPPDATA%\AppLauncher\settings.json`.
+
+Once installed by the pipeline, open it from the **App Launcher** shortcut (desktop or Start menu). Closing the
+window hides it to the tray; **Quit** leaves Docker as it is. A log per day is kept in
+`%LOCALAPPDATA%\AppLauncher\logs` (tray menu: Open log folder).
 
 ## Quality
 

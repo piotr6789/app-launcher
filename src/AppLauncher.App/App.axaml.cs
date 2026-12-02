@@ -1,3 +1,4 @@
+using AppLauncher.Core;
 using AppLauncher.Core.Compose;
 using AppLauncher.Core.Monitoring;
 using AppLauncher.Core.Reconciler;
@@ -15,11 +16,16 @@ namespace AppLauncher.App;
 
 public sealed class App : Application, IDisposable
 {
+    private FileDiagnostics? _diagnostics;
+
     private readonly CancellationTokenSource _shutdown = new();
     private DockerEngine? _engine;
     private ReconcileGateway? _gateway;
     private MainViewModel? _viewModel;
     private MainWindow? _window;
+
+    /// <summary>Set by Program: the single-instance guard, so a second start can ask this one to show its window.</summary>
+    public static SingleInstance? Instance { get; set; }
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -44,7 +50,12 @@ public sealed class App : Application, IDisposable
     private void StartLauncher(IClassicDesktopStyleApplicationLifetime desktop)
     {
         var settings = LauncherSettings.Load();
+        _diagnostics = new FileDiagnostics(Path.Combine(LauncherSettings.Folder, "logs"));
+        _diagnostics.LogInfo($"AppLauncher {AppInfo.Version} starting");
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => _diagnostics.LogError($"unhandled exception: {e.ExceptionObject}");
+        TaskScheduler.UnobservedTaskException += (_, e) => _diagnostics.LogError($"unobserved task exception: {e.Exception}");
         var catalog = settings.LoadCatalog();
+        _diagnostics.LogInfo($"catalog loaded: {catalog.Apps.Count} apps, hub {catalog.Hub.Id}");
 
         var processes = new CliProcessRunner();
         _engine = new DockerEngine();
@@ -52,7 +63,7 @@ public sealed class App : Application, IDisposable
         var dockerDesktop = new DockerDesktopController(processes, _engine, new Win32DockerWindows());
         IMonitoringTargets? targets = catalog.Hub.TargetsPath is { } folder ? new FileMonitoringTargets(folder) : null;
         _gateway = new ReconcileGateway(catalog, new Reconciler(catalog, _engine, compose, dockerDesktop, targets));
-        _viewModel = new MainViewModel(catalog, _engine, _gateway, new AvaloniaDispatcher(), shell: new SystemShell(), targets: targets);
+        _viewModel = new MainViewModel(catalog, _engine, _gateway, new AvaloniaDispatcher(), shell: new SystemShell(), targets: targets, diagnostics: _diagnostics);
 
         _window = new MainWindow { DataContext = _viewModel };
         desktop.MainWindow = _window;
@@ -63,6 +74,7 @@ public sealed class App : Application, IDisposable
         }
 
         SetUpTray(desktop);
+        Instance?.Listen(() => Avalonia.Threading.Dispatcher.UIThread.Post(ShowWindow), _shutdown.Token);
         _ = _viewModel.RunAsync(_shutdown.Token);
     }
 
@@ -74,6 +86,11 @@ public sealed class App : Application, IDisposable
         var allOff = new NativeMenuItem("Switch everything off");
         allOff.Click += (_, _) => _viewModel!.AllOffCommand.Execute(null);
 
+        var logs = new NativeMenuItem("Open log folder");
+        logs.Click += (_, _) => OpenLogFolder();
+
+        var version = new NativeMenuItem($"Version {AppInfo.Version}") { IsEnabled = false };
+
         var quit = new NativeMenuItem("Quit (leaves Docker as it is)");
         quit.Click += (_, _) => Quit(desktop);
 
@@ -81,7 +98,7 @@ public sealed class App : Application, IDisposable
         {
             Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://AppLauncher/Assets/app-icon.png"))),
             ToolTipText = "App Launcher",
-            Menu = [open, allOff, new NativeMenuItemSeparator(), quit],
+            Menu = [open, allOff, new NativeMenuItemSeparator(), logs, version, new NativeMenuItemSeparator(), quit],
             IsVisible = true,
         };
         tray.Clicked += (_, _) => ShowWindow();
@@ -94,6 +111,14 @@ public sealed class App : Application, IDisposable
                 tray.ToolTipText = $"App Launcher - {_viewModel.Summary}";
             }
         };
+    }
+
+    private void OpenLogFolder()
+    {
+        if (_diagnostics is { } diagnostics)
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(diagnostics.Folder) { UseShellExecute = true });
+        }
     }
 
     private void ShowWindow()
@@ -123,6 +148,7 @@ public sealed class App : Application, IDisposable
 
     public void Dispose()
     {
+        _diagnostics?.LogInfo("AppLauncher stopping");
         _shutdown.Dispose();
         _viewModel?.Dispose();
         _gateway?.Dispose();

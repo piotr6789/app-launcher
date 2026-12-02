@@ -21,6 +21,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly IDockerEngine _engine;
     private readonly IReconcileGateway _gateway;
     private readonly IMonitoringTargets? _targets;
+    private readonly IDiagnostics _log;
     private readonly IUiDispatcher _ui;
     private readonly TimeProvider _time;
     private readonly MainViewModelOptions _options;
@@ -44,8 +45,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TimeProvider? time = null,
         MainViewModelOptions? options = null,
         IShell? shell = null,
-        IMonitoringTargets? targets = null)
+        IMonitoringTargets? targets = null,
+        IDiagnostics? diagnostics = null)
     {
+        _log = diagnostics ?? new NullDiagnostics();
         _targets = targets;
         _catalog = catalog;
         _engine = engine;
@@ -218,6 +221,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             crash = ex.Message;
+            _log.LogError($"reconcile crashed: {ex}");
+        }
+
+        if (result is not null)
+        {
+            LogResult(result, auto);
         }
 
         var lastOne = false;
@@ -386,6 +395,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         return monitored == 0 ? apps : $"{apps} \u00B7 monitoring {monitored}";
     }
 
+    private void LogResult(ReconcileResult result, bool auto)
+    {
+        var origin = auto ? "drift correction" : "user request";
+        _log.LogInfo($"reconcile ({origin}) finished: converged={result.Converged}, passes={result.Passes}, failures={result.Failures.Count}");
+        foreach (var failure in result.Failures)
+        {
+            _log.LogError($"step {failure.Step.Key} failed: {failure.Message}");
+        }
+
+        foreach (var note in result.Notes)
+        {
+            _log.LogInfo($"note: {note}");
+        }
+    }
+
     private void ShowResult(ReconcileResult? result, string? crash)
     {
         // Info notices describe the current situation; replace them every run.
@@ -429,7 +453,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void OnProgress(object? sender, ReconcileProgress p) => _ui.Post(() =>
+    private void OnProgress(object? sender, ReconcileProgress p)
+    {
+        var line = $"pass {p.Pass} step {p.StepIndex + 1}/{p.StepCount} {p.Step.Key}: {p.State}";
+        if (p.State == StepState.Failed)
+        {
+            _log.LogError($"{line} - {p.Error}"); // also when a later pass succeeds, so flaky steps leave a trace
+        }
+        else
+        {
+            _log.LogInfo(line);
+        }
+
+        ShowProgress(p);
+    }
+
+    private void ShowProgress(ReconcileProgress p) => _ui.Post(() =>
     {
         var started = p.State == StepState.Started;
         ProgressText = started ? p.Step.Description + "\u2026" : ProgressText;

@@ -5,18 +5,20 @@ namespace AppLauncher.App;
 
 internal static class Program
 {
-    private const string MutexName = @"Local\AppLauncher.SingleInstance";
+    private const string InstanceName = "AppLauncher.SingleInstance";
 
     [STAThread]
     public static int Main(string[] args)
     {
         // One launcher is enough: a second start would only fight the first one over Docker.
-        using var mutex = new Mutex(initiallyOwned: true, MutexName, out var isFirst);
-        if (!isFirst)
+        using var instance = new SingleInstance(InstanceName);
+        if (!instance.IsFirst)
         {
+            instance.SignalExisting();
             return 0;
         }
 
+        App.Instance = instance;
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
