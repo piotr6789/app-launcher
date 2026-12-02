@@ -1,0 +1,132 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace AppLauncher.Core.Catalog;
+
+/// <summary>Parses and validates the JSON app catalog.</summary>
+public static class CatalogLoader
+{
+    /// <summary>Placeholder expanded to the projects folder (e.g. <c>C:\projekty</c>) in every path.</summary>
+    public const string RootToken = "{root}";
+
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
+    private sealed record CatalogFile(List<AppDefinition>? Apps, AppDefinition? Hub);
+
+    public static AppCatalog Load(string path, string root) => Parse(File.ReadAllText(path), root);
+
+    public static AppCatalog Parse(string json, string root)
+    {
+        CatalogFile? file;
+        try
+        {
+            file = JsonSerializer.Deserialize<CatalogFile>(json, Options);
+        }
+        catch (JsonException ex)
+        {
+            throw new CatalogException([$"JSON error: {ex.Message}"]);
+        }
+
+        var problems = new List<string>();
+        if (file?.Hub is null)
+        {
+            problems.Add("'hub' is missing");
+        }
+
+        if (file?.Apps is null or { Count: 0 })
+        {
+            problems.Add("'apps' is missing or empty");
+        }
+
+        if (problems.Count > 0)
+        {
+            throw new CatalogException(problems);
+        }
+
+        var apps = file!.Apps!.Select(a => ExpandPaths(a, root)).ToList();
+        var hub = ExpandPaths(file.Hub!, root);
+
+        problems.AddRange(Validate(apps, hub));
+        if (problems.Count > 0)
+        {
+            throw new CatalogException(problems);
+        }
+
+        return new AppCatalog(apps, hub);
+    }
+
+    private static AppDefinition ExpandPaths(AppDefinition app, string root) => app with
+    {
+        RepoPath = Expand(app.RepoPath, root),
+        HomePath = app.HomePath is null ? null : Expand(app.HomePath, root),
+    };
+
+    private static string Expand(string value, string root) =>
+        value.Replace(RootToken, root.TrimEnd('\\', '/'), StringComparison.Ordinal);
+
+    private static IEnumerable<string> Validate(IReadOnlyList<AppDefinition> apps, AppDefinition hub)
+    {
+        var all = apps.Append(hub).ToList();
+
+        foreach (var duplicate in all.GroupBy(a => a.Id).Where(g => g.Count() > 1))
+        {
+            yield return $"duplicate app id '{duplicate.Key}'";
+        }
+
+        foreach (var duplicate in all.GroupBy(a => a.ComposeProject).Where(g => g.Count() > 1))
+        {
+            yield return $"compose project '{duplicate.Key}' is used by more than one app";
+        }
+
+        foreach (var app in all)
+        {
+            var name = string.IsNullOrWhiteSpace(app.Id) ? "(no id)" : app.Id;
+
+            if (string.IsNullOrWhiteSpace(app.Id) || app.Id.Any(c => !(char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-')))
+            {
+                yield return $"{name}: id must be lowercase letters, digits and '-'";
+            }
+
+            if (string.IsNullOrWhiteSpace(app.DisplayName))
+            {
+                yield return $"{name}: displayName is empty";
+            }
+
+            if (app.Services is null or { Count: 0 })
+            {
+                yield return $"{name}: no services declared";
+                continue;
+            }
+
+            if (app.Services.GroupBy(s => s.Name).Any(g => g.Count() > 1))
+            {
+                yield return $"{name}: duplicate service names";
+            }
+
+            if (!app.AppServices.Any())
+            {
+                yield return $"{name}: needs at least one service with role 'app'";
+            }
+
+            if (app.HomeVariable is null != app.HomePath is null)
+            {
+                yield return $"{name}: homeVariable and homePath must be set together";
+            }
+
+            if (app.PassEnvFile && app.HomePath is null)
+            {
+                yield return $"{name}: passEnvFile requires homePath";
+            }
+        }
+
+        if (hub.MonitoringServices.Any())
+        {
+            yield return $"{hub.Id}: the hub has no monitoring-only services";
+        }
+    }
+}

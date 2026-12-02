@@ -4,8 +4,8 @@ Status legend: Done / In progress / Planned.
 
 | Stage | Scope | State |
 |---|---|---|
-| 0. Repository foundation | Git, solution skeleton, analyzers, CI, templates, docs | In progress |
-| 1. Core and Docker integration | App catalog, Docker Engine client, `docker compose` runner, state and event stream | Planned |
+| 0. Repository foundation | Git, solution skeleton, analyzers, CI, templates, docs | Done |
+| 1. Core and Docker integration | App catalog, Docker Engine client, `docker compose` runner, state and event stream | Done |
 | 2. Reconciler | Desired-state model, planning, execution with progress, rollback, exhaustive tests | Planned |
 | 3. Docker Desktop lifecycle | Start minimized, readiness detection, stop when idle, tray behaviour (spike first) | Planned |
 | 4. UI and design | Pastel macOS-style theme, spring-animated switches, skeleton loaders, multi-step progress, tray | Planned |
