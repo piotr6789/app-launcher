@@ -41,7 +41,7 @@ See the [roadmap](docs/ROADMAP.md) for the behaviour rules and the delivery plan
 
 ## Status
 
-In development. Stages 0 (foundation), 1 (catalog, Docker Engine client, compose runner) and 2 (declarative reconciler) and 3 (Docker Desktop start/stop, validated live) are done, and the desktop UI (stage 4) is built; per-app monitoring is next. See the [roadmap](docs/ROADMAP.md).
+In development. Stages 0 (foundation), 1 (catalog, Docker Engine client, compose runner) and 2 (declarative reconciler) and 3 (Docker Desktop start/stop, validated live) are done, and the desktop UI (stage 4) is built; per-app monitoring (stage 5, scrape targets registered by the launcher) is done; the CI/CD runner is next. See the [roadmap](docs/ROADMAP.md).
 
 ## Development
 
