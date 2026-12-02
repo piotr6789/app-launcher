@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AppLauncher.Core/AppLauncher.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AppLauncher.Core.Tests/AppLauncher.Core.Tests.csproj" />
+  </Folder>
+</Solution>
