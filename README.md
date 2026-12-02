@@ -41,7 +41,7 @@ See the [roadmap](docs/ROADMAP.md) for the behaviour rules and the delivery plan
 
 ## Status
 
-In development. Stages 0 (foundation), 1 (catalog, Docker Engine client, compose runner) and 2 (declarative reconciler) and 3 (Docker Desktop start/stop, validated live) are done, and the desktop UI (stage 4) is built; per-app monitoring (stage 5, scrape targets registered by the launcher) is done; the CI/CD runner is next. See the [roadmap](docs/ROADMAP.md).
+In development. Stages 0 (foundation), 1 (catalog, Docker Engine client, compose runner) and 2 (declarative reconciler) and 3 (Docker Desktop start/stop, validated live) are done, and the desktop UI (stage 4) is built; per-app monitoring (stage 5, scrape targets registered by the launcher) is done, and every merge to `main` is built, tested and installed automatically by a self-hosted runner (stage 6); portfolio polish and hardening are next. See the [roadmap](docs/ROADMAP.md).
 
 ## Development
 
@@ -50,7 +50,14 @@ dotnet build -c Release
 dotnet test -c Release
 ```
 
-Requires the .NET 10 SDK (pinned in `global.json`). Architecture decisions live in [`docs/adr`](docs/adr).
+Requires the .NET 10 SDK (pinned in `global.json`).
+
+## Deployment
+
+A merge to `main` runs `.github/workflows/deploy.yml` on a self-hosted runner on the owner's PC: build, tests, then
+`scripts/deploy.ps1` publishes the build to `%LOCALAPPDATA%\AppLauncher\versions\<sha>`, swaps the `current` junction,
+restarts the launcher in the user session, checks that it stays alive (otherwise it restores the previous version) and
+removes old versions. Docker and the containers are never touched by an update. See [ADR-0007](docs/adr/0007-deployment.md). Architecture decisions live in [`docs/adr`](docs/adr).
 
 ## License
 
