@@ -14,6 +14,8 @@ Status legend: Done / In progress / Planned.
 | 7. Portfolio polish | Screenshots, animation, diagrams, final README | Done |
 | 8. Hardening | Shortcuts, icon, file diagnostics, show-window on second start (ADR-0008); autostart intentionally left out, self-update is the pipeline | Done |
 
+Open work after stage 8 (for example `ensure docker` in the apps' deploy workflows, with its consequences) is described in [`BACKLOG.md`](BACKLOG.md).
+
 ## Behaviour rules (the heart of the project)
 
 Per app the user controls two switches: **Running** and **Monitoring**.
@@ -37,6 +39,6 @@ Prometheus targets  = apps with Monitoring = ON
 | Docker Desktop window cannot be hidden | Hidden start with window hiding; fallback minimize | Solved (stage 3, validated live) |
 | Desired and actual state drift after a runner deploy | Reconcile from Docker events, never from remembered state | Solved (stages 2 and 4) |
 | Runner cannot show a GUI | The runner runs in the user session; the launcher is restarted by a scheduled task | Solved (stage 6) |
-| An app's deploy runs while Docker is stopped | `ensure docker` step in the apps' deploy workflows | Open: needs a change in each app's workflow |
+| An app's deploy runs while Docker is stopped | `ensure docker` step plus a deploy lock so drift correction does not undo the deploy | Open, postponed on purpose: [`BACKLOG.md`](BACKLOG.md) item 1 |
 | Cold Docker start takes 30-60 s | Multi-step loaders and skeletons, never a frozen window | Solved (stage 4) |
 | Launcher does not start after a reboot | By choice: the owner starts it from the desktop shortcut | Accepted (ADR-0008) |
