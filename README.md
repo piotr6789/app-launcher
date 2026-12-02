@@ -29,7 +29,7 @@ See the [roadmap](docs/ROADMAP.md) for the behaviour rules and the delivery plan
 
 ## Status
 
-In development. Stage 0 (repository foundation) is under way; see the [roadmap](docs/ROADMAP.md).
+In development. Stages 0 (foundation) and 1 (catalog, Docker Engine client, compose runner) are done; the reconciler is next. See the [roadmap](docs/ROADMAP.md).
 
 ## Development
 
