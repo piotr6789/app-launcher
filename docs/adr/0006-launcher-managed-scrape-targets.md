@@ -29,3 +29,10 @@ effect for apps that expose metrics themselves (MyInvoices has no sidecar).
   Only metrics follow the per-app switch.
 - Until the launcher (or a hand-written file) registers an app, the hub does not scrape it.
 - The hub change lives in my-monitoring (PR #3, decision 11 there).
+## Update: exporter sidecars stay with the app
+
+The default catalog no longer marks the Offers Agent `metrics` exporter with `role: monitoring`. Stopping and
+starting it per Monitoring switch made toggling slow, showed the app as 2/3 containers, and fought the app's own
+deploy (`up` restarts it). The exporter is now a normal app service; Monitoring only registers the scrape target
+and starts the hub, as for MyInvoices. The `monitoring` role remains available for a genuinely heavy exporter.
+Consequence: with the app switched off its exporter is off too, so a monitored but stopped app shows as down.

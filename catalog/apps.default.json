@@ -23,14 +23,14 @@
       "repoPath": "{root}/my-offers-agent-ai",
       "composeFile": "docker-compose.yml",
       "composeProject": "offers-agent",
-      // The exporter sidecar (service `metrics`) runs only while Monitoring is on.
+      // The exporter sidecar (service `metrics`) is a plain app service: it runs with the app, and Monitoring only registers its scrape target.
       "metrics": { "address": "offers-agent-metrics:9101", "job": "offers-agent", "app": "offers-agent" },
       "homeVariable": "AGENT_HOME",
       "homePath": "{root}/my-offers-agent-prod",
       "services": [
         { "name": "agent" },
         { "name": "bot" },
-        { "name": "metrics", "role": "monitoring" }
+        { "name": "metrics" }
       ]
     }
   ],
