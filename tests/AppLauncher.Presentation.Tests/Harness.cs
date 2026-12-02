@@ -13,8 +13,8 @@ internal sealed class Harness : IDisposable
     {
         World = world;
         Time = new FakeTimeProvider();
-        Gateway = new ReconcileGateway(world.Catalog, new Rec(world.Catalog, world, world, world));
-        Vm = new MainViewModel(world.Catalog, world, Gateway, new ImmediateDispatcher(), Time, options);
+        Gateway = new ReconcileGateway(world.Catalog, new Rec(world.Catalog, world, world, world, world));
+        Vm = new MainViewModel(world.Catalog, world, Gateway, new ImmediateDispatcher(), Time, options, targets: world);
     }
 
     public FakeWorld World { get; }

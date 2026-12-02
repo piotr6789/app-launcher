@@ -57,8 +57,8 @@ internal static class UiSession
         {
             World = new FakeWorld(FakeWorld.DefaultCatalog);
             arrange?.Invoke(World);
-            _gateway = new ReconcileGateway(World.Catalog, new Rec(World.Catalog, World, World, World));
-            Vm = new MainViewModel(World.Catalog, World, _gateway, new AvaloniaDispatcher(), new FakeTimeProvider());
+            _gateway = new ReconcileGateway(World.Catalog, new Rec(World.Catalog, World, World, World, World));
+            Vm = new MainViewModel(World.Catalog, World, _gateway, new AvaloniaDispatcher(), new FakeTimeProvider(), targets: World);
             Window = new MainWindow { DataContext = Vm, Width = 960, Height = 720 };
             ObserveFirst = observeFirst;
         }

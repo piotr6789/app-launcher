@@ -1,4 +1,5 @@
 using AppLauncher.Core.Compose;
+using AppLauncher.Core.Monitoring;
 using AppLauncher.Core.Reconciler;
 using AppLauncher.Docker;
 using AppLauncher.Docker.Desktop;
@@ -49,8 +50,9 @@ public sealed class App : Application, IDisposable
         _engine = new DockerEngine();
         var compose = new ComposeRunner(processes);
         var dockerDesktop = new DockerDesktopController(processes, _engine, new Win32DockerWindows());
-        _gateway = new ReconcileGateway(catalog, new Reconciler(catalog, _engine, compose, dockerDesktop));
-        _viewModel = new MainViewModel(catalog, _engine, _gateway, new AvaloniaDispatcher(), shell: new SystemShell());
+        IMonitoringTargets? targets = catalog.Hub.TargetsPath is { } folder ? new FileMonitoringTargets(folder) : null;
+        _gateway = new ReconcileGateway(catalog, new Reconciler(catalog, _engine, compose, dockerDesktop, targets));
+        _viewModel = new MainViewModel(catalog, _engine, _gateway, new AvaloniaDispatcher(), shell: new SystemShell(), targets: targets);
 
         _window = new MainWindow { DataContext = _viewModel };
         desktop.MainWindow = _window;

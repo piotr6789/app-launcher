@@ -444,4 +444,49 @@ public class MainViewModelTests
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
     }
+
+    [Fact]
+    public async Task MonitoringSwitchOfAnAppWithoutASidecar_StaysOn_AfterRefreshes_AndRegistersItsTarget()
+    {
+        using var h = await Harness.StartAsync();
+
+        h.Card("invoices").IsMonitoring = true;
+        await h.Vm.WaitForIdleAsync();
+        await h.Vm.RefreshAsync(Ct);
+
+        Assert.True(h.Card("invoices").IsMonitoring);
+        Assert.Contains("invoices", h.World.Targets);
+        Assert.True(h.World.HubRunning());
+    }
+
+    [Fact]
+    public async Task SwitchingMonitoringOff_RemovesTheTarget_AndStopsTheHub()
+    {
+        using var h = await Harness.StartAsync();
+        h.Card("invoices").IsMonitoring = true;
+        await h.Vm.WaitForIdleAsync();
+
+        h.Card("invoices").IsMonitoring = false;
+        await h.Vm.WaitForIdleAsync();
+
+        Assert.Empty(h.World.Targets);
+        Assert.False(h.World.HubAnyRunning());
+        Assert.False(h.World.DockerAvailable);
+    }
+
+    [Fact]
+    public async Task OnRestartOfTheLauncher_ARunningMonitoredSetup_IsAdoptedUnchanged()
+    {
+        using var h = await Harness.StartAsync(w =>
+        {
+            w.DockerAvailable = true;
+            w.RunApp("invoices");
+            w.RunHub();
+            w.Targets.Add("invoices");
+        });
+
+        Assert.True(h.Card("invoices").IsRunning);
+        Assert.True(h.Card("invoices").IsMonitoring);
+        Assert.DoesNotContain(h.World.Log, l => l.StartsWith("unregister", StringComparison.Ordinal));
+    }
 }

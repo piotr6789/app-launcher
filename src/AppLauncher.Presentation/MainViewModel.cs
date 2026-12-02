@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Threading.Channels;
 using AppLauncher.Core.Catalog;
 using AppLauncher.Core.Docker;
+using AppLauncher.Core.Monitoring;
 using AppLauncher.Core.Reconciler;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -19,6 +20,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly AppCatalog _catalog;
     private readonly IDockerEngine _engine;
     private readonly IReconcileGateway _gateway;
+    private readonly IMonitoringTargets? _targets;
     private readonly IUiDispatcher _ui;
     private readonly TimeProvider _time;
     private readonly MainViewModelOptions _options;
@@ -41,8 +43,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IUiDispatcher ui,
         TimeProvider? time = null,
         MainViewModelOptions? options = null,
-        IShell? shell = null)
+        IShell? shell = null,
+        IMonitoringTargets? targets = null)
     {
+        _targets = targets;
         _catalog = catalog;
         _engine = engine;
         _gateway = gateway;
@@ -130,7 +134,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var containers = available
             ? await _engine.ListContainersAsync(null, cancellationToken).ConfigureAwait(false)
             : [];
-        var observed = new ObservedState(available, containers);
+        var observed = new ObservedState(available, containers, await ReadTargetsAsync(cancellationToken).ConfigureAwait(false));
 
         await _ui.InvokeAsync(() => ShowObserved(observed)).ConfigureAwait(false);
         await CorrectDriftAsync(observed).ConfigureAwait(false);
@@ -268,7 +272,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var available = await _engine.IsAvailableAsync().ConfigureAwait(false);
         var containers = available ? await _engine.ListContainersAsync().ConfigureAwait(false) : [];
-        var observed = new ObservedState(available, containers);
+        var observed = new ObservedState(available, containers, await ReadTargetsAsync().ConfigureAwait(false));
 
         await _ui.InvokeAsync(() =>
         {
@@ -281,6 +285,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 SyncSwitchesFromDesired();
             }
         }).ConfigureAwait(false);
+    }
+
+    /// <summary>The registered scrape targets, or null when they are not managed or cannot be read right now.</summary>
+    private async Task<IReadOnlySet<string>?> ReadTargetsAsync(CancellationToken cancellationToken = default)
+    {
+        if (_targets is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _targets.ListAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (IOException)
+        {
+            return null; // a locked or missing folder must not break observation
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private async Task CorrectDriftAsync(ObservedState observed)
