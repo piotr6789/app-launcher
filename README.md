@@ -29,7 +29,7 @@ See the [roadmap](docs/ROADMAP.md) for the behaviour rules and the delivery plan
 
 ## Status
 
-In development. Stages 0 (foundation), 1 (catalog, Docker Engine client, compose runner) and 2 (declarative reconciler) are done; Docker Desktop control is next. See the [roadmap](docs/ROADMAP.md).
+In development. Stages 0 (foundation), 1 (catalog, Docker Engine client, compose runner) and 2 (declarative reconciler) and 3 (Docker Desktop start/stop, validated live) are done; the UI is next. See the [roadmap](docs/ROADMAP.md).
 
 ## Development
 
