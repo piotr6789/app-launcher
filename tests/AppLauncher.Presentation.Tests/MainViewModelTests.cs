@@ -26,7 +26,7 @@ public class MainViewModelTests
 
         Assert.Equal(DockerStatus.Off, h.Vm.DockerStatus);
         Assert.Equal("Docker off", h.Vm.DockerText);
-        Assert.Equal("Everything is off Â· Docker is stopped", h.Vm.Summary);
+        Assert.Equal("Everything is off \u00B7 Docker is stopped", h.Vm.Summary);
         Assert.All(h.Vm.Cards, c => Assert.False(c.IsRunning || c.IsMonitoring));
         Assert.All(h.Vm.Cards, c => Assert.Equal("Stopped", c.StatusText));
     }
@@ -48,7 +48,7 @@ public class MainViewModelTests
         Assert.True(h.Card("offers").IsMonitoring);
         Assert.False(h.Card("invoices").IsMonitoring);
         Assert.Equal("Running", h.Vm.Hub.StatusText);
-        Assert.Equal("2 apps running Â· monitoring 1", h.Vm.Summary);
+        Assert.Equal("2 apps running \u00B7 monitoring 1", h.Vm.Summary);
         Assert.Empty(h.World.Log);
     }
 
@@ -137,9 +137,9 @@ public class MainViewModelTests
         h.Card("invoices").IsRunning = true;
         await h.Vm.WaitForIdleAsync();
 
-        Assert.Contains("Starting Dockerâ€¦", texts);
+        Assert.Contains("Starting Docker\u2026", texts);
         Assert.Contains(texts, t => t.StartsWith("Starting Invoices", StringComparison.Ordinal));
-        Assert.Equal(["Startingâ€¦", null], busy.Where(b => b is not null || true).Take(2));
+        Assert.Equal(["Starting\u2026", null], busy.Where(b => b is not null || true).Take(2));
         Assert.Contains(DockerStatus.Starting, dockerSeen);
         Assert.Contains(DockerStatus.On, dockerSeen);
         Assert.All(fractions.Where(f => f > 0), f => Assert.InRange(f, 0.0, 1.0));
@@ -248,7 +248,7 @@ public class MainViewModelTests
 
         Assert.False(h.World.DockerAvailable);
         Assert.All(h.Vm.Cards, c => Assert.False(c.IsRunning || c.IsMonitoring));
-        Assert.Equal("Everything is off Â· Docker is stopped", h.Vm.Summary);
+        Assert.Equal("Everything is off \u00B7 Docker is stopped", h.Vm.Summary);
     }
 
     [Fact]
@@ -279,7 +279,7 @@ public class MainViewModelTests
         await h.Vm.WaitForIdleAsync();
         Assert.Single(h.Vm.Notices);
 
-        h.Vm.DismissNoticeCommand.Execute(h.Vm.Notices[0]);
+        h.Vm.Notices[0].DismissCommand.Execute(null);
         Assert.Empty(h.Vm.Notices);
     }
 

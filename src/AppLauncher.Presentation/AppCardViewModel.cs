@@ -1,20 +1,33 @@
 using AppLauncher.Core.Catalog;
 using AppLauncher.Core.Docker;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AppLauncher.Presentation;
 
 /// <summary>One app (or the read-only monitoring hub) as a card with its two switches.</summary>
 public sealed partial class AppCardViewModel : ObservableObject
 {
+    private readonly IShell _shell;
     private bool _suppressUserChange;
 
-    public AppCardViewModel(AppDefinition definition, int accentIndex, bool isHub = false)
+    public AppCardViewModel(AppDefinition definition, int accentIndex, bool isHub = false, IShell? shell = null)
     {
         Definition = definition;
         AccentIndex = accentIndex;
         IsHub = isHub;
+        _shell = shell ?? new NullShell();
+        OpenCommand = new RelayCommand(() =>
+        {
+            if (Url is not null)
+            {
+                _shell.OpenUrl(Url);
+            }
+        });
     }
+
+    /// <summary>Opens the app in the browser (only offered while it runs).</summary>
+    public RelayCommand OpenCommand { get; }
 
     /// <summary>Raised when the user (not the launcher itself) flips a switch.</summary>
     public event EventHandler? UserChangedSwitches;
@@ -34,7 +47,7 @@ public sealed partial class AppCardViewModel : ObservableObject
     public bool IsHub { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsNotDeployed), nameof(CanToggle), nameof(IsActive))]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsNotDeployed), nameof(CanToggle), nameof(IsActive), nameof(IsHealthy), nameof(NeedsAttention), nameof(IsStarting), nameof(CanOpen))]
     private AppPhase _phase = AppPhase.NotDeployed;
 
     [ObservableProperty]
@@ -63,6 +76,23 @@ public sealed partial class AppCardViewModel : ObservableObject
 
     public bool IsActive => Phase is AppPhase.Running or AppPhase.Starting or AppPhase.Degraded;
 
+    /// <summary>Phase flags the views use to colour the status dot.</summary>
+    public bool IsHealthy => Phase == AppPhase.Running;
+
+    public bool NeedsAttention => Phase == AppPhase.Degraded;
+
+    public bool IsStarting => Phase == AppPhase.Starting;
+
+    /// <summary>First letter of the name, shown on the app tile.</summary>
+    public string Initial => Name.Length == 0 ? "?" : Name[..1].ToUpperInvariant();
+
+    public string? Url => Definition.Url;
+
+    public bool HasUrl => Definition.Url is not null;
+
+    /// <summary>The "Open" button is useful only while the app runs.</summary>
+    public bool CanOpen => HasUrl && IsActive;
+
     public string StatusText =>
         BusyText
         ?? (!IsKnown
@@ -71,7 +101,7 @@ public sealed partial class AppCardViewModel : ObservableObject
             {
                 AppPhase.NotDeployed => "Not deployed yet",
                 AppPhase.Stopped => "Stopped",
-                AppPhase.Starting => "Startingâ€¦",
+                AppPhase.Starting => "Starting\u2026",
                 AppPhase.Running => "Running",
                 AppPhase.Degraded => "Needs attention",
                 _ => string.Empty,
@@ -86,7 +116,7 @@ public sealed partial class AppCardViewModel : ObservableObject
     {
         IsKnown = true;
         Phase = dockerUp ? state.Phase : AppPhase.Stopped;
-        Problems = dockerUp ? string.Join(" Â· ", state.Problems) : string.Empty;
+        Problems = dockerUp ? string.Join(" \u00B7 ", state.Problems) : string.Empty;
         OnPropertyChanged(nameof(IsNotDeployed));
         OnPropertyChanged(nameof(CanToggle));
     }

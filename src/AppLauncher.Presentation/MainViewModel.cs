@@ -40,7 +40,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IReconcileGateway gateway,
         IUiDispatcher ui,
         TimeProvider? time = null,
-        MainViewModelOptions? options = null)
+        MainViewModelOptions? options = null,
+        IShell? shell = null)
     {
         _catalog = catalog;
         _engine = engine;
@@ -49,8 +50,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _time = time ?? TimeProvider.System;
         _options = options ?? new MainViewModelOptions();
 
-        Cards = [.. catalog.Apps.Select((a, i) => new AppCardViewModel(a, i))];
-        Hub = new AppCardViewModel(catalog.Hub, catalog.Apps.Count, isHub: true);
+        Cards = [.. catalog.Apps.Select((a, i) => new AppCardViewModel(a, i, shell: shell))];
+        Hub = new AppCardViewModel(catalog.Hub, catalog.Apps.Count, isHub: true, shell: shell);
         _byId = Cards.Append(Hub).ToDictionary(c => c.Id);
 
         foreach (var card in Cards)
@@ -59,6 +60,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         _gateway.Progress += OnProgress;
+        Notices.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNotices));
     }
 
     public ObservableCollection<AppCardViewModel> Cards { get; }
@@ -77,7 +79,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _isBusy;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DockerText), nameof(Summary))]
+    [NotifyPropertyChangedFor(nameof(DockerText), nameof(Summary), nameof(IsDockerOn), nameof(IsDockerTransition), nameof(HasNotices))]
     private DockerStatus _dockerStatus = DockerStatus.Unknown;
 
     [ObservableProperty]
@@ -88,16 +90,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private double _progressValue;
 
     [ObservableProperty]
-    private string _summary = "Looking at Dockerâ€¦";
+    private string _summary = "Looking at Docker\u2026";
 
     public bool IsProgressVisible => IsBusy;
+
+    public bool IsDockerOn => DockerStatus == DockerStatus.On;
+
+    public bool IsDockerTransition => DockerStatus is DockerStatus.Starting or DockerStatus.Stopping;
+
+    public bool HasNotices => Notices.Count > 0;
 
     public string DockerText => DockerStatus switch
     {
         DockerStatus.On => "Docker on",
         DockerStatus.Off => "Docker off",
-        DockerStatus.Starting => "Docker startingâ€¦",
-        DockerStatus.Stopping => "Docker stoppingâ€¦",
+        DockerStatus.Starting => "Docker starting\u2026",
+        DockerStatus.Stopping => "Docker stopping\u2026",
         _ => "Docker",
     };
 
@@ -169,9 +177,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         return StartApplyAsync(auto: false);
     }
-
-    [RelayCommand]
-    private void DismissNotice(NoticeViewModel notice) => Notices.Remove(notice);
 
     private void OnUserChangedSwitches(object? sender, EventArgs e)
     {
@@ -341,7 +346,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (DockerStatus is DockerStatus.Off or DockerStatus.Unknown)
         {
-            return "Everything is off Â· Docker is stopped";
+            return "Everything is off \u00B7 Docker is stopped";
         }
 
         var running = Cards.Count(c => c.IsActive);
@@ -352,7 +357,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             1 => "1 app running",
             _ => $"{running} apps running",
         };
-        return monitored == 0 ? apps : $"{apps} Â· monitoring {monitored}";
+        return monitored == 0 ? apps : $"{apps} \u00B7 monitoring {monitored}";
     }
 
     private void ShowResult(ReconcileResult? result, string? crash)
@@ -391,7 +396,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        Notices.Add(new NoticeViewModel(kind, text));
+        Notices.Add(new NoticeViewModel(kind, text, n => _ui.Post(() => Notices.Remove(n))));
         while (Notices.Count > MaxNotices)
         {
             Notices.RemoveAt(0);
@@ -401,7 +406,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OnProgress(object? sender, ReconcileProgress p) => _ui.Post(() =>
     {
         var started = p.State == StepState.Started;
-        ProgressText = started ? p.Step.Description + "â€¦" : ProgressText;
+        ProgressText = started ? p.Step.Description + "\u2026" : ProgressText;
         ProgressValue = p.StepCount == 0 ? 0 : (p.StepIndex + (started ? 0.5 : 1.0)) / p.StepCount;
 
         switch (p.Step)
@@ -415,10 +420,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 DockerStatus = started ? DockerStatus.Stopping : DockerStatus.Off;
                 break;
             case StartServicesStep start:
-                SetBusy(start.App.Id, started ? "Startingâ€¦" : null);
+                SetBusy(start.App.Id, started ? "Starting\u2026" : null);
                 break;
             case StopServicesStep stop:
-                SetBusy(stop.App.Id, started ? "Stoppingâ€¦" : null);
+                SetBusy(stop.App.Id, started ? "Stopping\u2026" : null);
                 break;
         }
     });
