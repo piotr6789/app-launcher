@@ -272,4 +272,18 @@ public class UiTests
 
         GifWriter.Write(Path.Combine(ScreenshotDirectory!, "demo.gif"), frames, width, height, delayHundredths: 9);
     }
+
+    [Fact]
+    public Task TheWindowKeepsTheSystemTitleBar_SoItCanBeDragged_AndNothingOverlapsIt() => Run(async () =>
+    {
+        using var rig = new Rig();
+        await rig.ShowAsync();
+
+        // An extended client area hid the drag bar under the header and drew the title next to it.
+        Assert.False(rig.Window.ExtendClientAreaToDecorationsHint);
+        Assert.False(rig.Window.IsExtendedIntoWindowDecorations);
+        var header = rig.Window.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "App Launcher");
+        var top = header.TranslatePoint(new Point(0, 0), rig.Window)!.Value.Y;
+        Assert.True(top >= 10, $"the header starts {top}px from the top of the client area");
+    });
 }
