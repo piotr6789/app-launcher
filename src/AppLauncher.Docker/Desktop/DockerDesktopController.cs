@@ -57,7 +57,7 @@ public sealed class DockerDesktopController : IDockerDesktop
             TryApplyWindowMode();
             if (await _engine.IsAvailableAsync(cancellationToken).ConfigureAwait(false))
             {
-                TryApplyWindowMode(); // the dashboard may open just as the engine becomes ready
+                await KeepWindowHiddenForAWhileAsync(cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -97,15 +97,58 @@ public sealed class DockerDesktopController : IDockerDesktop
 
         if (_options.ShutdownWsl)
         {
-            // Best effort: hand the VM memory back to Windows immediately.
-            try
+            await ShutdownWslIfOnlyDockerUsesItAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// <c>wsl --shutdown</c> hands the VM memory back at once (about 1 GB that otherwise lingers),
+    /// but it also stops every other WSL distribution, so it only runs when nothing but Docker's own
+    /// distributions is running. Any doubt means no shutdown; failures are ignored (Docker is already stopped).
+    /// </summary>
+    private async Task ShutdownWslIfOnlyDockerUsesItAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var running = await _processes
+                .RunAsync("wsl", ["--list", "--running", "--quiet"], null, new Dictionary<string, string>(), cancellationToken)
+                .ConfigureAwait(false);
+            if (!running.Succeeded || HasOtherRunningDistribution(running.StandardOutput))
             {
-                await _processes.RunAsync("wsl", ["--shutdown"], null, new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false);
+                return;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // ignored on purpose: Docker is already stopped
-            }
+
+            await _processes.RunAsync("wsl", ["--shutdown"], null, new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // best effort only
+        }
+    }
+
+    /// <summary>
+    /// True when the list of running distributions names anything but docker-desktop*. The output is
+    /// UTF-16 (NUL characters are removed). Lines containing whitespace are messages such as "There are
+    /// no running distributions", not names, and are ignored.
+    /// </summary>
+    public static bool HasOtherRunningDistribution(string wslOutput) =>
+        wslOutput
+            .Replace("\0", string.Empty, StringComparison.Ordinal)
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(line => !line.Any(char.IsWhiteSpace))
+            .Any(name => !name.StartsWith("docker-desktop", StringComparison.OrdinalIgnoreCase));
+    // The dashboard also opens a few seconds after the engine is ready; keep applying the mode for the grace period.
+    private async Task KeepWindowHiddenForAWhileAsync(CancellationToken cancellationToken)
+    {
+        if (_options.WindowMode == DockerWindowMode.Leave)
+        {
+            return;
+        }
+
+        for (var poll = 0; poll < MaxPolls(_options.WindowGrace); poll++)
+        {
+            TryApplyWindowMode();
+            await _delay(_options.PollInterval, cancellationToken).ConfigureAwait(false);
         }
     }
 

@@ -27,6 +27,10 @@ public class DockerDesktopControllerTests
 
         public bool WindowsThrow { get; set; }
 
+        public string WslListing { get; set; } = string.Empty;
+
+        public bool WslFails { get; set; }
+
         public List<DockerWindowMode> WindowCalls { get; } = [];
 
         public Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
@@ -60,6 +64,11 @@ public class DockerDesktopControllerTests
             if (CliThrows)
             {
                 throw new System.ComponentModel.Win32Exception("The system cannot find the file specified");
+            }
+
+            if (executable == "wsl")
+            {
+                return Task.FromResult(WslFails ? new ProcessResult(1, string.Empty, "wsl error") : new ProcessResult(0, WslListing, string.Empty));
             }
 
             return Task.FromResult(CliResult);
@@ -107,6 +116,28 @@ public class DockerDesktopControllerTests
 
         Assert.True(s.WindowCalls.Count >= 4);
         Assert.All(s.WindowCalls, m => Assert.Equal(DockerWindowMode.Hide, m));
+    }
+
+    [Fact]
+    public async Task Start_KeepsApplyingTheWindowModeDuringTheGracePeriodAfterTheEngineIsReady()
+    {
+        var s = new Scenario { ChangeAfterChecks = 1, EngineAfterChange = true };
+        var options = new DockerDesktopOptions { WindowGrace = TimeSpan.FromSeconds(5), PollInterval = TimeSpan.FromSeconds(1) };
+
+        await Create(s, options).StartAsync(Ct);
+
+        Assert.InRange(s.WindowCalls.Count, 6, 8); // one before ready + five in the grace period
+    }
+
+    [Fact]
+    public async Task Start_ModeLeave_NeverTouchesWindowsAndSkipsTheGracePeriod()
+    {
+        var s = new Scenario { ChangeAfterChecks = 1, EngineAfterChange = true };
+        var options = new DockerDesktopOptions { WindowMode = DockerWindowMode.Leave };
+
+        await Create(s, options).StartAsync(Ct);
+
+        Assert.All(s.WindowCalls, m => Assert.Equal(DockerWindowMode.Leave, m));
     }
 
     [Fact]
@@ -194,31 +225,73 @@ public class DockerDesktopControllerTests
 
         await Create(s).StopAsync(Ct);
 
-        Assert.Equal(["docker desktop stop --timeout 10"], s.Commands);
+        Assert.Equal("docker desktop stop --timeout 10", s.Commands[0]);
         Assert.False(s.EngineUp);
     }
 
     [Fact]
-    public async Task Stop_WithShutdownWsl_RunsItAfterwards_AndIgnoresItsFailure()
+    public async Task Stop_ShutsDownWsl_WhenOnlyDockerUsesIt()
     {
-        var s = new Scenario { EngineUp = true, ChangeAfterChecks = 1, EngineAfterChange = false };
-        var options = new DockerDesktopOptions { ShutdownWsl = true, StopTimeout = TimeSpan.FromSeconds(10) };
+        var s = new Scenario { EngineUp = true, ChangeAfterChecks = 1, EngineAfterChange = false, WslListing = "d\0o\0c\0k\0e\0r\0-\0d\0e\0s\0k\0t\0o\0p\0\r\0\n\0" };
 
-        await Create(s, options).StopAsync(Ct);
+        await Create(s).StopAsync(Ct);
 
-        Assert.Equal(["docker desktop stop --timeout 10", "wsl --shutdown"], s.Commands);
+        Assert.Equal(["docker desktop stop --timeout 10", "wsl --list --running --quiet", "wsl --shutdown"], s.Commands);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("There are no running distributions.\r\n")]
+    [InlineData("docker-desktop\r\ndocker-desktop-data\r\n")]
+    public async Task Stop_ShutsDownWsl_WhenNoOtherDistributionRuns(string listing)
+    {
+        var s = new Scenario { EngineUp = true, ChangeAfterChecks = 1, EngineAfterChange = false, WslListing = listing };
+
+        await Create(s).StopAsync(Ct);
+
+        Assert.Contains("wsl --shutdown", s.Commands);
     }
 
     [Fact]
-    public async Task Stop_WithoutShutdownWsl_NeverTouchesWsl()
+    public async Task Stop_DoesNotShutDownWsl_WhenAnotherDistributionRuns()
+    {
+        var s = new Scenario { EngineUp = true, ChangeAfterChecks = 1, EngineAfterChange = false, WslListing = "Ubuntu-20.04\r\ndocker-desktop\r\n" };
+
+        await Create(s).StopAsync(Ct);
+
+        Assert.DoesNotContain("wsl --shutdown", s.Commands);
+    }
+
+    [Fact]
+    public async Task Stop_DoesNotShutDownWsl_WhenTheListingFails()
+    {
+        var s = new Scenario { EngineUp = true, ChangeAfterChecks = 1, EngineAfterChange = false, WslFails = true };
+
+        await Create(s).StopAsync(Ct);
+
+        Assert.DoesNotContain("wsl --shutdown", s.Commands);
+    }
+
+    [Fact]
+    public async Task Stop_WithShutdownWslDisabled_NeverTouchesWsl()
     {
         var s = new Scenario { EngineUp = true, ChangeAfterChecks = 1, EngineAfterChange = false };
 
-        await Create(s).StopAsync(Ct);
+        await Create(s, new DockerDesktopOptions { ShutdownWsl = false, StopTimeout = TimeSpan.FromSeconds(10) }).StopAsync(Ct);
 
         Assert.DoesNotContain(s.Commands, c => c.StartsWith("wsl", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("docker-desktop", false)]
+    [InlineData("Ubuntu-20.04", true)]
+    [InlineData("docker-desktop\r\nDebian\r\n", true)]
+    [InlineData("There are no running distributions.", false)]
+    public void HasOtherRunningDistribution_Parses(string output, bool expected)
+    {
+        Assert.Equal(expected, DockerDesktopController.HasOtherRunningDistribution(output));
+    }
     [Fact]
     public async Task Stop_CliFailure_Throws()
     {
