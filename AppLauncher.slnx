@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/AppLauncher.App/AppLauncher.App.csproj" />
     <Project Path="src/AppLauncher.Core/AppLauncher.Core.csproj" />
     <Project Path="src/AppLauncher.Docker/AppLauncher.Docker.csproj" />
     <Project Path="src/AppLauncher.Presentation/AppLauncher.Presentation.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AppLauncher.App.Tests/AppLauncher.App.Tests.csproj" />
     <Project Path="tests/AppLauncher.Core.Tests/AppLauncher.Core.Tests.csproj" />
     <Project Path="tests/AppLauncher.Docker.Tests/AppLauncher.Docker.Tests.csproj" />
     <Project Path="tests/AppLauncher.Presentation.Tests/AppLauncher.Presentation.Tests.csproj" />

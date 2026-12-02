@@ -1,0 +1,244 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Styles.Resources>
+    <!-- iOS/macOS style switch: the knob overshoots slightly (BackEaseOut) and stretches while pressed. -->
+    <ControlTheme x:Key="PastelSwitch" TargetType="ToggleButton">
+      <Setter Property="Width" Value="50" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Panel Background="Transparent">
+            <Border Name="Track" CornerRadius="15" Background="{DynamicResource SwitchOffBrush}">
+              <Border.Transitions>
+                <Transitions>
+                  <BrushTransition Property="Background" Duration="0:0:0.28" />
+                </Transitions>
+              </Border.Transitions>
+            </Border>
+            <Border Name="Knob" Width="24" Height="24" CornerRadius="12" Margin="3"
+                    HorizontalAlignment="Left" VerticalAlignment="Center" Background="White"
+                    BoxShadow="0 2 6 0 #38000000" RenderTransform="translateX(0px)">
+              <Border.Transitions>
+                <Transitions>
+                  <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.42" Easing="BackEaseOut" />
+                  <DoubleTransition Property="Width" Duration="0:0:0.15" />
+                </Transitions>
+              </Border.Transitions>
+            </Border>
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:checked /template/ Border#Track">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      </Style>
+      <Style Selector="^.monitoring:checked /template/ Border#Track">
+        <Setter Property="Background" Value="{DynamicResource MonitoringBrush}" />
+      </Style>
+      <Style Selector="^:checked /template/ Border#Knob">
+        <Setter Property="RenderTransform" Value="translateX(20px)" />
+      </Style>
+      <Style Selector="^:pressed /template/ Border#Knob">
+        <Setter Property="Width" Value="29" />
+      </Style>
+      <Style Selector="^:checked:pressed /template/ Border#Knob">
+        <Setter Property="RenderTransform" Value="translateX(15px)" />
+      </Style>
+      <Style Selector="^:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+      </Style>
+    </ControlTheme>
+  </Styles.Resources>
+
+  <!-- Typography -->
+  <Style Selector="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.3" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.problem">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource AttentionBrush}" />
+  </Style>
+
+  <!-- Cards: frosted glass with a soft tinted shadow; they fade and rise in when they appear. -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="BoxShadow" Value="0 10 30 0 #1E8A7CC9" />
+    <Setter Property="RenderTransform" Value="translateY(0px)" />
+    <Style.Animations>
+      <Animation Duration="0:0:0.55" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="16" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Status dot -->
+  <Style Selector="Ellipse.dot">
+    <Setter Property="Width" Value="9" />
+    <Setter Property="Height" Value="9" />
+    <Setter Property="Fill" Value="{DynamicResource OffBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Style.Resources />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Fill" Duration="0:0:0.3" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Ellipse.dot.healthy, Ellipse.dot.on">
+    <Setter Property="Fill" Value="{DynamicResource HealthyBrush}" />
+  </Style>
+  <Style Selector="Ellipse.dot.attention">
+    <Setter Property="Fill" Value="{DynamicResource AttentionBrush}" />
+  </Style>
+  <Style Selector="Ellipse.dot.starting, Ellipse.dot.busy">
+    <Setter Property="Fill" Value="{DynamicResource StartingBrush}" />
+  </Style>
+
+  <!-- Spinner: a rotating arc, shown while something is starting or stopping. -->
+  <Style Selector="Arc.spinner">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="StartAngle" Value="0" />
+    <Setter Property="SweepAngle" Value="260" />
+    <Setter Property="StrokeThickness" Value="2.4" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    <Style.Animations>
+      <Animation Duration="0:0:0.85" IterationCount="Infinite">
+        <KeyFrame Cue="0%">
+          <Setter Property="RotateTransform.Angle" Value="0" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="RotateTransform.Angle" Value="360" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Skeleton placeholders shown until Docker has been read for the first time. -->
+  <Style Selector="Border.skeleton">
+    <Setter Property="Background" Value="{DynamicResource SkeletonBrush}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Style.Animations>
+      <Animation Duration="0:0:1.3" IterationCount="Infinite" Easing="SineEaseInOut" PlaybackDirection="Alternate">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0.45" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Soft pill buttons -->
+  <Style Selector="Button.chip">
+    <Setter Property="Background" Value="{DynamicResource ChipBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Padding" Value="16,8" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.2" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ChipHoverBrush}" />
+  </Style>
+  <Style Selector="Button.chip:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.96)" />
+  </Style>
+
+  <!-- Docker pill in the header -->
+  <Style Selector="Border.pill">
+    <Setter Property="Background" Value="{DynamicResource ChipBrush}" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="14,8" />
+  </Style>
+
+  <!-- Progress bar: thin pastel pill with an accent gradient, value changes glide. -->
+  <Style Selector="ProgressBar.pastel">
+    <Setter Property="Height" Value="6" />
+    <Setter Property="MinHeight" Value="6" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Background" Value="{DynamicResource TrackBrush}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Value" Duration="0:0:0.5" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="ProgressBar.pastel /template/ Border#PART_Indicator">
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Background">
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+        <GradientStop Color="#B9A7FF" Offset="0" />
+        <GradientStop Color="#7FC4FF" Offset="1" />
+      </LinearGradientBrush>
+    </Setter>
+  </Style>
+
+  <!-- Footer with the live progress: slides up while a run is active. -->
+  <Style Selector="Border.footer">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="RenderTransform" Value="translateY(14px)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.3" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.45" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.footer.show">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="RenderTransform" Value="translateY(0px)" />
+  </Style>
+
+  <!-- Notices -->
+  <Style Selector="Border.notice">
+    <Setter Property="Background" Value="{DynamicResource NoticeInfoBrush}" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="16,10,8,10" />
+    <Setter Property="BoxShadow" Value="0 8 24 0 #22000000" />
+  </Style>
+  <Style Selector="Border.notice.error">
+    <Setter Property="Background" Value="{DynamicResource NoticeErrorBrush}" />
+  </Style>
+</Styles>

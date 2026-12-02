@@ -1,0 +1,54 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Pastel design tokens. Light is the default; Dark keeps the same hues, deeper and calmer. -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="WindowSolidBrush" Color="#F4F0FC" />
+      <LinearGradientBrush x:Key="WindowTintBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#D9F1EBFF" Offset="0" />
+        <GradientStop Color="#D9EAF5FF" Offset="0.55" />
+        <GradientStop Color="#D9FFF0EA" Offset="1" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="CardBrush" Color="#C8FFFFFF" />
+      <SolidColorBrush x:Key="CardBorderBrush" Color="#B3FFFFFF" />
+      <SolidColorBrush x:Key="ChipBrush" Color="#99FFFFFF" />
+      <SolidColorBrush x:Key="ChipHoverBrush" Color="#E6FFFFFF" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#2B2740" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#7A7595" />
+      <SolidColorBrush x:Key="SwitchOffBrush" Color="#DDD8EC" />
+      <SolidColorBrush x:Key="SkeletonBrush" Color="#E3DEF2" />
+      <SolidColorBrush x:Key="TrackBrush" Color="#33FFFFFF" />
+      <SolidColorBrush x:Key="NoticeErrorBrush" Color="#FFE9EE" />
+      <SolidColorBrush x:Key="NoticeInfoBrush" Color="#EAF3FF" />
+      <SolidColorBrush x:Key="ShadowBrush" Color="#228A7CC9" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="WindowSolidBrush" Color="#1A1826" />
+      <LinearGradientBrush x:Key="WindowTintBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#E61F1B33" Offset="0" />
+        <GradientStop Color="#E6192234" Offset="0.55" />
+        <GradientStop Color="#E62A1E2B" Offset="1" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="CardBrush" Color="#18FFFFFF" />
+      <SolidColorBrush x:Key="CardBorderBrush" Color="#22FFFFFF" />
+      <SolidColorBrush x:Key="ChipBrush" Color="#1FFFFFFF" />
+      <SolidColorBrush x:Key="ChipHoverBrush" Color="#33FFFFFF" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F3F1FF" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A9A4C4" />
+      <SolidColorBrush x:Key="SwitchOffBrush" Color="#3D3954" />
+      <SolidColorBrush x:Key="SkeletonBrush" Color="#2A2740" />
+      <SolidColorBrush x:Key="TrackBrush" Color="#22FFFFFF" />
+      <SolidColorBrush x:Key="NoticeErrorBrush" Color="#4A2A36" />
+      <SolidColorBrush x:Key="NoticeInfoBrush" Color="#26364D" />
+      <SolidColorBrush x:Key="ShadowBrush" Color="#55000000" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- Status colours are the same in both themes. -->
+  <SolidColorBrush x:Key="HealthyBrush" Color="#3CCB93" />
+  <SolidColorBrush x:Key="AttentionBrush" Color="#FF8F6B" />
+  <SolidColorBrush x:Key="StartingBrush" Color="#FFC857" />
+  <SolidColorBrush x:Key="OffBrush" Color="#B7B2CC" />
+  <SolidColorBrush x:Key="AccentBrush" Color="#9985FF" />
+  <SolidColorBrush x:Key="MonitoringBrush" Color="#4FCBA0" />
+</ResourceDictionary>
