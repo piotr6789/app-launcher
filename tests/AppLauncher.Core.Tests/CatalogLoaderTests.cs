@@ -91,6 +91,28 @@ public class CatalogLoaderTests
         Assert.Contains(ex.Problems, p => p.Contains("role 'app'", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("http://localhost:8000", true)]
+    [InlineData("https://127.0.0.1:3000/d", true)]
+    [InlineData("http://example.com", false)]
+    [InlineData("file:///c:/x", false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("localhost:8000", false)]
+    public void Parse_AcceptsOnlyLocalHttpUrls(string url, bool valid)
+    {
+        var json = Valid.Replace("\"id\": \"demo\",", $"\"id\": \"demo\", \"url\": \"{url}\",", StringComparison.Ordinal);
+
+        if (valid)
+        {
+            Assert.Equal(url, CatalogLoader.Parse(json, "R").Apps[0].Url);
+        }
+        else
+        {
+            var ex = Assert.Throws<CatalogException>(() => CatalogLoader.Parse(json, "R"));
+            Assert.Contains(ex.Problems, p => p.Contains("url must be", StringComparison.Ordinal));
+        }
+    }
+
     [Fact]
     public void ShippedDefaultCatalog_IsValid()
     {
@@ -101,6 +123,8 @@ public class CatalogLoaderTests
         Assert.Equal(["my-invoices", "my-offers-agent"], catalog.Apps.Select(a => a.Id));
         Assert.Equal("monitoring", catalog.Hub.ComposeProject);
         Assert.True(catalog.Hub.PassEnvFile);
+        Assert.Equal("http://localhost:3000", catalog.Hub.Url);
+        Assert.Equal("http://localhost:8000", catalog.Apps[0].Url);
     }
 
     private static string FindUp(string relative)

@@ -45,6 +45,9 @@ public sealed record AppDefinition
     /// <summary>Pass <c>HomePath/.env</c> to compose with <c>--env-file</c> (needed by the monitoring hub).</summary>
     public bool PassEnvFile { get; init; }
 
+    /// <summary>Optional local address the UI offers as an "Open" button (e.g. http://localhost:8000).</summary>
+    public string? Url { get; init; }
+
     public required IReadOnlyList<ServiceDefinition> Services { get; init; }
 
     public IEnumerable<ServiceDefinition> AppServices => Services.Where(s => s.Role == ServiceRole.App);
