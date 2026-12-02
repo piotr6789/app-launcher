@@ -8,7 +8,7 @@ Status legend: Done / In progress / Planned.
 | 1. Core and Docker integration | App catalog, Docker Engine client, `docker compose` runner, state and event stream | Done |
 | 2. Reconciler | Desired-state model, planning, execution with progress, failure policy, exhaustive tests | Done |
 | 3. Docker Desktop lifecycle | Start hidden, readiness detection, stop when idle (tray behaviour moved to stage 4) | Done (validated live) |
-| 4. UI and design | Presentation layer (done); pastel macOS-style Avalonia app: theme, spring-animated switches, skeleton loaders, multi-step progress, tray | In progress |
+| 4. UI and design | Presentation layer, pastel macOS-style Avalonia app: theme, spring-animated switches, skeleton loaders, multi-step progress, tray, headless UI tests | Done |
 | 5. Per-app monitoring | Launcher-managed Prometheus targets in `my-monitoring`, metrics sidecars, hub on demand | Planned |
 | 6. CI/CD | Self-hosted runner: test, publish, swap installed build, restart in user session, prune old builds | Planned |
 | 7. Portfolio polish | Screenshots, GIFs, diagrams, final README | Planned |
