@@ -12,7 +12,7 @@ Status legend: Done / In progress / Planned.
 | 5. Per-app monitoring | Launcher-managed Prometheus targets in `my-monitoring`, metrics sidecars, hub on demand (ADR-0006) | Done (validated live) |
 | 6. CI/CD | Self-hosted runner: test, publish, swap installed build, restart in user session, prune old builds (ADR-0007) | Done |
 | 7. Portfolio polish | Screenshots, animation, diagrams, final README | Done |
-| 8. Hardening | Autostart, diagnostics, self-update, memory measurements | Planned |
+| 8. Hardening | Shortcuts, icon, file diagnostics, show-window on second start (ADR-0008); autostart intentionally left out, self-update is the pipeline | Done |
 
 ## Behaviour rules (the heart of the project)
 
@@ -39,4 +39,4 @@ Prometheus targets  = apps with Monitoring = ON
 | Runner cannot show a GUI | The runner runs in the user session; the launcher is restarted by a scheduled task | Solved (stage 6) |
 | An app's deploy runs while Docker is stopped | `ensure docker` step in the apps' deploy workflows | Open: needs a change in each app's workflow |
 | Cold Docker start takes 30-60 s | Multi-step loaders and skeletons, never a frozen window | Solved (stage 4) |
-| Launcher does not start after a reboot | Logon trigger for the scheduled task | Open (stage 8) |
+| Launcher does not start after a reboot | By choice: the owner starts it from the desktop shortcut | Accepted (ADR-0008) |
