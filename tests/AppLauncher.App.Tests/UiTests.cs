@@ -217,4 +217,59 @@ public class UiTests
             await cold.Vm.WaitForIdleAsync();
         }
     }
+
+    [Fact]
+    public Task Demo_AnimationIsWrittenWhenRequested()
+    {
+        Assert.SkipUnless(ScreenshotDirectory is not null, "Set APPLAUNCHER_SCREENSHOTS=<folder> to refresh the README animation");
+        return Run(WriteDemo);
+    }
+
+    /// <summary>Records one short story: app on (Docker starts), monitoring on (hub starts), second app, all off.</summary>
+    private static async Task WriteDemo()
+    {
+        const int width = 640;
+        const int height = 480;
+        using var rig = new Rig();
+        rig.World.OnStep = _ => Task.Delay(650);
+        await rig.ShowAsync();
+        rig.Settle(25);
+
+        var frames = new List<byte[]>();
+        void Grab(int count = 1)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                frames.Add(rig.CaptureScaled(width, height));
+            }
+        }
+
+        async Task UntilIdle()
+        {
+            Grab(3);
+            for (var i = 0; i < 300 && rig.Vm.IsBusy; i++)
+            {
+                Grab();
+                await Task.Yield();
+            }
+
+            Grab(2);
+        }
+
+        Grab(8);
+        rig.Vm.Cards[1].IsRunning = true;
+        await UntilIdle();
+        Grab(6);
+        rig.Vm.Cards[1].IsMonitoring = true;
+        await UntilIdle();
+        Grab(6);
+        rig.Vm.Cards[0].IsRunning = true;
+        await UntilIdle();
+        Grab(6);
+        rig.Vm.AllOffCommand.Execute(null);
+        await UntilIdle();
+        Grab(10);
+
+        GifWriter.Write(Path.Combine(ScreenshotDirectory!, "demo.gif"), frames, width, height, delayHundredths: 9);
+    }
 }

@@ -100,6 +100,57 @@ internal static class UiSession
             return Window.CaptureRenderedFrame() ?? throw new InvalidOperationException("No frame was rendered");
         }
 
+        /// <summary>The window as raw BGRA pixels scaled (bilinear) to the given size, for the README animation.</summary>
+        public byte[] CaptureScaled(int width, int height)
+        {
+            var bitmap = Capture();
+            using var buffer = bitmap.Lock();
+            // Output is always BGRA; the headless Skia surface may deliver either byte order.
+            int[] order;
+            if (buffer.Format == Avalonia.Platform.PixelFormats.Bgra8888)
+            {
+                order = [0, 1, 2, 3];
+            }
+            else if (buffer.Format == Avalonia.Platform.PixelFormats.Rgba8888)
+            {
+                order = [2, 1, 0, 3];
+            }
+            else
+            {
+                throw new InvalidOperationException($"Unexpected pixel format {buffer.Format}");
+            }
+
+            var sourceWidth = buffer.Size.Width;
+            var sourceHeight = buffer.Size.Height;
+            var source = new byte[buffer.RowBytes * sourceHeight];
+            System.Runtime.InteropServices.Marshal.Copy(buffer.Address, source, 0, source.Length);
+
+            var result = new byte[width * height * 4];
+            for (var y = 0; y < height; y++)
+            {
+                var fy = Math.Clamp(((y + 0.5) * sourceHeight / height) - 0.5, 0, sourceHeight - 1);
+                var y0 = (int)fy;
+                var y1 = Math.Min(y0 + 1, sourceHeight - 1);
+                var wy = fy - y0;
+                for (var x = 0; x < width; x++)
+                {
+                    var fx = Math.Clamp(((x + 0.5) * sourceWidth / width) - 0.5, 0, sourceWidth - 1);
+                    var x0 = (int)fx;
+                    var x1 = Math.Min(x0 + 1, sourceWidth - 1);
+                    var wx = fx - x0;
+                    for (var c = 0; c < 4; c++)
+                    {
+                        var channel = order[c];
+                        var top = (source[(y0 * buffer.RowBytes) + (x0 * 4) + channel] * (1 - wx)) + (source[(y0 * buffer.RowBytes) + (x1 * 4) + channel] * wx);
+                        var bottom = (source[(y1 * buffer.RowBytes) + (x0 * 4) + channel] * (1 - wx)) + (source[(y1 * buffer.RowBytes) + (x1 * 4) + channel] * wx);
+                        result[(((y * width) + x) * 4) + c] = (byte)Math.Round((top * (1 - wy)) + (bottom * wy));
+                    }
+                }
+            }
+
+            return result;
+        }
+
         public void SaveScreenshot(string name)
         {
             if (ScreenshotDirectory is { } dir)
