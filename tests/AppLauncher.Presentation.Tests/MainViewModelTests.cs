@@ -489,4 +489,41 @@ public class MainViewModelTests
         Assert.True(h.Card("invoices").IsMonitoring);
         Assert.DoesNotContain(h.World.Log, l => l.StartsWith("unregister", StringComparison.Ordinal));
     }
+
+    private sealed class RecordingDiagnostics : IDiagnostics
+    {
+        public List<string> Lines { get; } = [];
+
+        public void LogInfo(string message) => Lines.Add("INF " + message);
+
+        public void LogError(string message) => Lines.Add("ERR " + message);
+    }
+
+    [Fact]
+    public async Task ASuccessfulRun_IsLogged_WithItsStepsAndTheResult()
+    {
+        var log = new RecordingDiagnostics();
+        using var h = await Harness.StartAsync(diagnostics: log);
+
+        h.Card("invoices").IsRunning = true;
+        await h.Vm.WaitForIdleAsync();
+
+        Assert.Contains(log.Lines, l => l.Contains("start-docker: Started", StringComparison.Ordinal));
+        Assert.Contains(log.Lines, l => l.Contains("start:invoices:app: Succeeded", StringComparison.Ordinal));
+        Assert.Contains(log.Lines, l => l.Contains("reconcile (user request) finished: converged=True", StringComparison.Ordinal));
+        Assert.DoesNotContain(log.Lines, l => l.StartsWith("ERR", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AFailedStep_IsLoggedAsAnError_WithTheReason_EvenWhenARetrySucceeds()
+    {
+        var log = new RecordingDiagnostics();
+        using var h = await Harness.StartAsync(w => w.DockerAvailable = true, diagnostics: log);
+        h.World.FailNext = "compose exploded";
+
+        h.Card("invoices").IsRunning = true;
+        await h.Vm.WaitForIdleAsync();
+
+        Assert.Contains(log.Lines, l => l.StartsWith("ERR pass 1", StringComparison.Ordinal) && l.Contains("compose exploded", StringComparison.Ordinal));
+    }
 }
