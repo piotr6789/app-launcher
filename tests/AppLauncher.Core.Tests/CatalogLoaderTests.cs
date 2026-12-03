@@ -167,11 +167,13 @@ public class CatalogLoaderTests
 
         var catalog = CatalogLoader.Load(path, @"C:\projekty");
 
-        Assert.Equal(["my-invoices", "my-offers-agent"], catalog.Apps.Select(a => a.Id));
+        Assert.Equal(["my-invoices", "my-offers-agent", "my-portfolio"], catalog.Apps.Select(a => a.Id));
         Assert.Equal("monitoring", catalog.Hub.ComposeProject);
         Assert.True(catalog.Hub.PassEnvFile);
         Assert.Equal("http://localhost:3000", catalog.Hub.Url);
         Assert.Equal("http://localhost:8000", catalog.Apps[0].Url);
+        Assert.Equal("http://localhost:8010", catalog.Apps[2].Url); // 8000 is MyInvoices
+        Assert.Equal("myportfolio-app:8000", catalog.Apps[2].Metrics?.Address);
     }
 
     private static string FindUp(string relative)
