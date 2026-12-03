@@ -9,7 +9,7 @@ and their monitoring, and starts or stops Docker itself on demand.
   commits: `feat:`, `fix:`, `docs:`, `ci:`, `chore:`).
 - Tests are mandatory for the core and reconciler. `dotnet build` must have zero warnings.
 - Never read or print any app's `.env`. Pass its path to `docker compose` only.
-- Sibling projects live in `C:\projekty` (my-invoices, my-offers-agent-ai, my-monitoring). Editing them
+- Sibling projects live in `C:\projekty` (my-invoices, my-offers-agent-ai, my-portfolio, my-monitoring). Editing them
   is allowed when the launcher needs it; do that in their own branches and PRs.
 
 ## Commands
