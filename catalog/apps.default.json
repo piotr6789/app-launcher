@@ -32,6 +32,20 @@
         { "name": "bot" },
         { "name": "metrics" }
       ]
+    },
+    {
+      "id": "my-portfolio",
+      "displayName": "MyPortfolio",
+      "description": "Stock portfolio tracker built from XTB statements",
+      "repoPath": "{root}/my-portfolio",
+      "composeFile": "deploy/docker-compose.yml",
+      "composeProject": "myportfolio",
+      // Host port 8010: 8000 is MyInvoices. The container is reachable from the hub as `myportfolio-app`.
+      "url": "http://localhost:8010",
+      "metrics": { "address": "myportfolio-app:8000", "job": "myportfolio", "app": "myportfolio" },
+      "homeVariable": "PORTFOLIO_HOME",
+      "homePath": "{root}/my-portfolio-prod",
+      "services": [{ "name": "app" }]
     }
   ],
   "hub": {
